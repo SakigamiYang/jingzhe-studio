@@ -1,0 +1,56 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from streamlit.testing.v1 import AppTest
+
+from intro import ROOT
+
+
+class EditorTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        (root / "assets").symlink_to(ROOT / "assets")
+        self.draft = root / "output/studio/draft.txt"
+        self.draft.parent.mkdir(parents=True)
+        self.draft.write_text("甲。甲。")
+        self.enterContext(patch("intro.ROOT", root))
+        self.enterContext(patch("speech_engine.load_tts"))
+        self.page = AppTest.from_file("app.py").run()
+
+    def test_edit_duplicate_and_insert(self):
+        page = self.page
+        page.selectbox[0].select(1).run()
+        page.text_input[0].input("乙。").run()
+        self.assertEqual(self.draft.read_text(), "甲。乙。")
+        page.button[0].click().run()
+        self.assertEqual(self.draft.read_text(), "甲。[表情:默认]乙。")
+        self.assertFalse(page.exception)
+
+    def test_invalid_script(self):
+        self.page.text_area[0].input("甲。\n[动作:错]乙。").run()
+        self.assertIn("第 2 行", self.page.info[0].value)
+        self.assertFalse(self.page.button)
+
+    def test_upload_and_insert(self):
+        page = self.page
+        page.file_uploader[0].set_value(("demo.py", b"print(42)", "text/plain")).run()
+        page.selectbox[1].select("代码").run()
+        page.button[0].click().run()
+        self.assertEqual(self.draft.read_text(), "[代码:demo.py]甲。甲。")
+
+    def test_change_hides_previous_export(self):
+        page = self.page
+        def fake_render(folder, frames, cards, **kwargs):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder/"jingzhe.mp4").write_bytes(b"test")
+
+        with patch("intro.timeline", return_value=[[0]]), patch("intro.render", fake_render):
+            next(b for b in page.button if b.label == "生成完整视频").click().run()
+        self.assertTrue(page.get("download_button"))
+        page.text_area[0].input("丙。").run()
+        self.assertFalse(page.get("download_button"))
+        self.assertFalse(page.exception)

@@ -19,10 +19,10 @@ if __name__ == "__main__":
         page = AppTest.from_file("app.py", default_timeout=180).run()
         check_page(page)
         assert load.call_count == 1
-        page.button[0].click().run()
+        next(b for b in page.button if b.label == "试听本句").click().run()
         check_page(page)
         assert load.call_count == 1
-        (voice, text), wav = page.session_state["preview"]
+        (voice, text, speed), wav = page.session_state["preview"]
         assert voice == "Serena"
         samples, rate = sf.read(BytesIO(wav))
         assert np.isfinite(samples).all() and np.max(np.abs(samples)) > 0.001

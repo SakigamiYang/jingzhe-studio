@@ -313,35 +313,27 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "huggingface-hub" },
+    { name = "imageio-ffmpeg" },
     { name = "mlx-audio" },
     { name = "numpy" },
     { name = "pillow" },
+    { name = "playwright" },
     { name = "pygments" },
     { name = "soundfile" },
     { name = "streamlit" },
 ]
 
-[package.dev-dependencies]
-benchmark = [
-    { name = "imageio-ffmpeg" },
-    { name = "playwright" },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "huggingface-hub" },
+    { name = "imageio-ffmpeg", specifier = ">=0.8.2" },
     { name = "mlx-audio" },
     { name = "numpy" },
     { name = "pillow", specifier = ">=13.0.0" },
+    { name = "playwright", specifier = ">=1.66.1" },
     { name = "pygments", specifier = ">=2.21.1" },
     { name = "soundfile" },
     { name = "streamlit" },
-]
-
-[package.metadata.requires-dev]
-benchmark = [
-    { name = "imageio-ffmpeg", specifier = ">=0.8.2" },
-    { name = "playwright", specifier = ">=1.66.1" },
 ]
 
 [[package]]

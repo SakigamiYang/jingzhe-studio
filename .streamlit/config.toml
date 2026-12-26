@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#a74619"
+backgroundColor = "#fffcf6"
+secondaryBackgroundColor = "#f6efe3"
+textColor = "#37251b"
+
+[server]
+address = "localhost"
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false

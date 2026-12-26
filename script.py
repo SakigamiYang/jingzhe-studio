@@ -22,6 +22,7 @@ class Cue:
     line: int
     pause: float = 0
     card: Card | None = None
+    offset: int = 0
 
 
 def automatic(text):
@@ -45,8 +46,11 @@ def parse(source):
     speed = 1.0
     last_auto = -2
     count = 0
-    for line, raw in enumerate(source.splitlines(), 1):
+    cursor = 0
+    for line, raw in enumerate(source.splitlines(keepends=True), 1):
         for token in re.findall(r"\[(?:[^\[\]]|\[[^\[\]]*\])*\]|[\[\]]|[^\[\]]+", raw):
+            pos = cursor
+            cursor += len(token)
             if token.startswith(("[", "]")):
                 tag, _, value = re.sub("[：:]", ":", token[1:-1], count=1).partition(":")
                 value = value.strip()
@@ -70,6 +74,8 @@ def parse(source):
                     raise ValueError(f"第 {line} 行：标签无效或动作重复 {token}")
                 continue
             for sentence in re.split(r"(?<=[。！？!?；;])(?=[^。！？!?；;])", token):
+                offset = pos + len(sentence) - len(sentence.lstrip())
+                pos += len(sentence)
                 text = sentence.strip()
                 if not text:
                     continue
@@ -78,7 +84,7 @@ def parse(source):
                     move = ""
                 if action or move:
                     last_auto = count
-                cues.append(Cue(text, emotion or mood, action or move, speed, line, card=card))
+                cues.append(Cue(text, emotion or mood, action or move, speed, line, card=card, offset=offset))
                 count += 1
                 action = ""
     if action:

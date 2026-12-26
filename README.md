@@ -1,6 +1,6 @@
 # Jingzhe Studio
 
-Local Mandarin voice preview for Apple Silicon Macs. Requires uv and Metal access.
+Local Mandarin animation studio for Apple Silicon Macs. Requires uv, Metal, Google Chrome and npm.
 
 ## First setup
 
@@ -9,6 +9,7 @@ the CustomVoice weights and speech tokenizer into the project.
 
 ```sh
 uv sync --locked
+npm ci --ignore-scripts
 .venv/bin/hf download mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit --revision 41d3337e8b7f2843a75841595fc14e4b9a7a4b96 --local-dir models/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit
 ```
 
@@ -19,7 +20,17 @@ uv run --locked streamlit run app.py --server.address localhost
 ```
 
 Opening the first Streamlit session loads the local model. Subsequent interactions
-reuse it in the same process. Enter a short Mandarin sentence and click 试听.
+reuse it in the same process. Paste a script into 口播稿. Select a sentence,
+edit it and press Enter. Use 插入句前 to insert tags before that sentence.
+Upload images and code in 上传素材 before selecting the corresponding tag.
+Select 试听本句 for audio, 预览本句 for a 540 × 960 clip or 生成完整视频
+for the final 1080 × 1920 preview. 下载 MP4 downloads that same file.
+
+Use one local editor at a time. The current draft, uploaded assets, and latest
+sentence and full renders are stored under output/studio. Uploads persist after
+removing them from the uploader. Use a new filename to replace an asset.
+Save the full video before rendering another one. Restart Streamlit after
+changing application code (file watching is disabled).
 The default voice is Serena. No LM Studio or separate API server is required.
 
 ## Verify
@@ -28,7 +39,7 @@ The default voice is Serena. No LM Studio or separate API server is required.
 uv run --locked python smoke_test.py
 ```
 
-This runs actual local inference with Streamlit AppTest and checks that the
+This verifies local model loading and cached or newly synthesized audio with Streamlit AppTest and checks that the
 model loads only once and the resulting WAV contains a non-silent signal.
 
 ## Static artwork
@@ -44,13 +55,12 @@ Keep the shared gradient definitions in `defs` when reusing layers.
 Install Google Chrome and run from the project root:
 
 ```sh
-uv run --group benchmark python intro.py examples/zero.txt
-uv run --group benchmark python intro.py examples/zero.txt --audio-only
-uv run --group benchmark python -m unittest
+uv run --locked python intro.py examples/zero.txt
+uv run --locked python intro.py examples/zero.txt --audio-only
+uv run --locked python -m unittest
 ```
 
-Without a path the renderer uses examples/intro.txt. Streamlit still provides
-plain speech previews. The CLI writes voice.wav, timeline.json and jingzhe.mp4
+Without a path the renderer uses examples/intro.txt. The CLI writes voice.wav, timeline.json and jingzhe.mp4
 under output/renders/<script-stem> and replaces them on subsequent renders.
 Audio-only runs leave any previous video untouched. Speech is cached in
 output/speech by voice, model name, style, text, speed and generation profile.
@@ -74,7 +84,7 @@ For formulas, install the pinned local KaTeX package once with Node.js and npm:
 
 ```sh
 npm ci --ignore-scripts
-uv run --group benchmark python intro.py examples/zero_cards.txt
+uv run --locked python intro.py examples/zero_cards.txt
 ```
 
 The renderer uses local fonts and assets. Put a tag before the phrase or

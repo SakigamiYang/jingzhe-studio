@@ -12,7 +12,7 @@ import imageio_ffmpeg
 import numpy as np
 import soundfile as sf
 
-from app import MODEL_DIR, STYLE, VOICE, load_tts, synthesize
+from speech_engine import MODEL_DIR, STYLE, VOICE, load_tts, synthesize
 from script import parse
 from cards import install_cards, prepare
 
@@ -101,7 +101,7 @@ def timeline(cues, out):
                float(level) if caption else 0, caption, card, t-start, end-t]
 
 
-def render(out, frames, cards):
+def render(out, frames, cards, *, preview=False, progress=None):
     from playwright.sync_api import sync_playwright
 
     command = [imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
@@ -111,18 +111,23 @@ def render(out, frames, cards):
                "-movflags", "+faststart", str(out / "jingzhe.mp4")]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width":1080, "height":1920})
+        viewport = {"width": 540, "height": 960} if preview else {"width": 1080, "height": 1920}
+        page = browser.new_page(viewport=viewport)
         page.set_content("<!doctype html><style>body{margin:0}svg{display:block}</style>" +
                          (ROOT / "assets/studio.svg").read_text())
         page.add_script_tag(path=str(ROOT / "assets/intro.js"))
+        if preview:
+            page.add_style_tag(content="body{width:1080px;height:1920px;transform:scale(.5);transform-origin:0 0}html{overflow:hidden}")
         install_cards(page, cards)
         page.evaluate("document.fonts.ready")
         session = page.context.new_cdp_session(page)
         with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-            for frame in frames:
+            for index, frame in enumerate(frames, 1):
                 page.evaluate("draw", frame)
                 data = session.send("Page.captureScreenshot", {"format":"jpeg", "quality":95})
                 encoder.stdin.write(base64.b64decode(data["data"]))
+                if progress and (index % 10 == 0 or index == len(frames)):
+                    progress(index / len(frames))
         if encoder.returncode:
             raise subprocess.CalledProcessError(encoder.returncode, command)
         browser.close()
