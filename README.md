@@ -2,6 +2,10 @@
 
 Local Mandarin animation studio for Apple Silicon Macs. Requires uv, Metal, Google Chrome and npm.
 
+## GPT prompt
+
+[惊蛰口播稿 · 中文提示词](prompts/惊蛰口播稿.md) — Copy the entire file into GPT, fill in the last section, and paste the resulting script into Streamlit without the code fences.
+
 ## First setup
 
 Install locked dependencies in the project virtual environment and download
