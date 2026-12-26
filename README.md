@@ -101,3 +101,18 @@ cleared with `[清屏]`, or reset with `[重置]`. Tags are never spoken.
 File paths must resolve inside the script directory. Code is displayed,
 never executed. Split oversized cards into shorter examples. Formula tags
 support one level of nested square brackets (e.g. `\sqrt[3]{8}`).
+
+## Recovery and performance
+
+Within a Streamlit session, the latest full render and latest sentence preview
+are reused when the draft, referenced asset metadata, selection (for a single
+sentence), and output file metadata still match. Refreshing the browser starts
+a new session. The per-sentence WAV cache persists across sessions. Truncated,
+unreadable or silent cached WAVs are regenerated on demand.
+
+Drafts, uploads, speech clips and render outputs are written to temporary files
+in the destination directory before replacement. A failed encode preserves the
+last successful MP4. Audio and timeline files are published separately and can
+describe a newer attempt. Keep enough free space for both the old and new film.
+Audio analysis uses blocks of 256 frames; only the envelope and animation
+instructions scale with duration during timeline assembly.

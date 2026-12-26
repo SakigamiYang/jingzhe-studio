@@ -9,7 +9,7 @@ from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
 from cards import prepare
-from intro import ROOT, RATE, FPS, render, speech, timeline
+from intro import ROOT, RATE, FPS, render, speech, staged, timeline
 from script import ACTIONS, EMOTIONS, parse
 from speech_engine import VOICE, load_tts
 
@@ -49,7 +49,8 @@ def save_uploads():
             state.notice = f"已有同名素材 {name}，请改名后上传。"
             continue
         if not path.exists():
-            path.write_bytes(data)
+            with staged(path) as temp:
+                temp.write_bytes(data)
 
 
 def tag_controls(cue):
@@ -76,11 +77,28 @@ def tag_controls(cue):
                  disabled=not value and kind not in ("清屏", "重置"))
 
 
+def stamp(path):
+    try:
+        info = Path(path).stat()
+        return info.st_size, info.st_mtime_ns, info.st_ino
+    except FileNotFoundError:
+        return None
+
+
+def draft_key(cues):
+    files = {c.card.value for c in cues if c.card and c.card.kind in ("图片", "代码")}
+    assets = [(name, stamp(MEDIA/name)) for name in sorted(files)
+              if (MEDIA/name).resolve().is_relative_to(MEDIA.resolve())]
+    return sha256((state.draft + repr(assets)).encode()).hexdigest()
+
+
 def make_video(cues, single, identity):
     folder = WORK / ("sentence" if single else "full")
-    state.pop("video", None)
-    if not single:
-        state.pop("export", None)
+    slot = "last_sentence" if single else "export"
+    cached = state.get(slot)
+    if cached and cached[0] == identity and cached[4] == stamp(cached[2]):
+        state.video = cached
+        return
     cards = dict.fromkeys(c.card for c in cues if c.card)
     for card in cards:
         cards[card] = prepare(card, MEDIA)
@@ -89,9 +107,9 @@ def make_video(cues, single, identity):
         frames = list(timeline(cues, folder))
         render(folder, frames, cards, preview=single,
                progress=lambda v: bar.progress(v, text=f"正在渲染 · {v:.0%}"))
-        state.video = (identity, single, str(folder / "jingzhe.mp4"), len(frames))
-        if not single:
-            state.export = state.video
+        path = str(folder / "jingzhe.mp4")
+        state.video = (identity, single, path, len(frames), stamp(path))
+        state[slot] = state.video
     finally:
         bar.empty()
 
@@ -108,7 +126,8 @@ def main():
     with editor:
         st.text_area("口播稿", key="draft", height=216, placeholder="粘贴中文口播稿，换行可分句")
         if not DRAFT.exists() or DRAFT.read_text() != state.draft:
-            DRAFT.write_text(state.draft)
+            with staged(DRAFT) as temp:
+                temp.write_text(state.draft)
         if "notice" in state:
             st.warning(state.pop("notice"))
         try:
@@ -145,7 +164,11 @@ def main():
                 state.preview = (audio_key, wav.getvalue())
         if state.get("preview") and state.preview[0] == audio_key:
             st.audio(state.preview[1], format="audio/wav")
-        key = sha256(state.draft.encode()).hexdigest()
+        key = draft_key(cues)
+        for slot in ("export", "video", "last_sentence"):
+            cached = state.get(slot)
+            if cached and cached[4] != stamp(cached[2]):
+                del state[slot]
         if full or single:
             make_video([cue] if single else cues, single, (key, index if single else None))
     with viewer, st.container(width=324):

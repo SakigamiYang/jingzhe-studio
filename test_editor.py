@@ -54,3 +54,22 @@ class EditorTests(unittest.TestCase):
         page.text_area[0].input("丙。").run()
         self.assertFalse(page.get("download_button"))
         self.assertFalse(page.exception)
+
+    def test_repeat_render_and_missing_file(self):
+        page = self.page
+
+        def fake_render(folder, frames, cards, **kwargs):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder/"jingzhe.mp4").write_bytes(b"test")
+
+        def generate():
+            next(b for b in page.button if b.label == "生成完整视频").click().run()
+            self.assertFalse(page.exception)
+
+        with patch("intro.timeline", return_value=[[0]]), patch("intro.render", side_effect=fake_render) as render:
+            generate()
+            generate()
+            self.assertEqual(render.call_count, 1)
+            Path(page.session_state["export"][2]).unlink()
+            generate()
+            self.assertEqual(render.call_count, 2)

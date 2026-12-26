@@ -1,5 +1,7 @@
 """Render a UTF-8 Jingzhe script locally."""
 import argparse
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
 import base64
 from dataclasses import asdict
 from hashlib import sha256
@@ -22,12 +24,46 @@ RATE = 24000
 CACHE = ROOT / "output" / "speech"
 
 
+@contextmanager
+def staged(path):
+    """Keep the last successful file until its replacement is complete."""
+    with TemporaryDirectory(dir=path.parent, prefix=".render-") as directory:
+        temp = Path(directory) / path.name
+        yield temp
+        if not temp.stat().st_size:
+            raise ValueError(f"Empty output: {path.name}")
+        temp.replace(path)
+
+
+def read_clip(path):
+    try:
+        # A truncated PCM file can still be readable with a shorter frame count.
+        with path.open("rb") as stream:
+            header = stream.read(8)
+        if header[:4] != b"RIFF" or int.from_bytes(header[4:], "little")+8 != path.stat().st_size:
+            return None
+        samples, rate = sf.read(path)
+    except sf.LibsndfileError:
+        return None
+    if rate != RATE or samples.ndim != 1 or not np.isfinite(samples).all():
+        return None
+    active = np.flatnonzero(abs(samples) > .008)
+    if active.size:
+        return samples[max(0, active[0]-1200):active[-1]+1800]
+    return None
+
+
 def speech(cue, cache=CACHE):
     cache.mkdir(parents=True, exist_ok=True)
     key = [MODEL_DIR.name, VOICE, STYLE, "zh-0.55-v1", cue.text, cue.speed]
     path = cache / (sha256(json.dumps(key).encode()).hexdigest() + ".wav")
-    if not path.exists():
-        print("Generate", cue.line, flush=True)
+    if path.exists():
+        clip = read_clip(path)
+        if clip is not None:
+            return clip
+        print("Regenerating invalid cache for line", cue.line)
+    print("Generate", cue.line, flush=True)
+    with staged(path) as temp:
         model, lock = load_tts()
         with lock:
             wav = synthesize(model, cue.text)
@@ -39,21 +75,34 @@ def speech(cue, cache=CACHE):
         samples, rate = sf.read(BytesIO(wav))
         if rate != RATE or not np.any(abs(samples) > .008):
             raise ValueError(f"第 {cue.line} 行：配音无效")
-        sf.write(path, samples, rate)
-    else:
-        print("Reuse", cue.line, flush=True)
-    samples, rate = sf.read(path)
-    active = np.flatnonzero(abs(samples) > .008)
-    if rate != RATE or not active.size:
-        raise ValueError(f"Invalid cached audio: {path}")
-    return samples[max(0, active[0]-1200):active[-1]+1800]
+        sf.write(temp, samples, rate)
+        clip = read_clip(temp)
+        if clip is None:
+            raise ValueError(f"第 {cue.line} 行：配音文件无效")
+    return clip
+
+
+def mouth_levels(path, width):
+    # Only retain the 30 Hz envelope, not the entire 24 kHz waveform.
+    with sf.SoundFile(path) as stream:
+        rms = np.empty(len(stream)//width)
+        offset = 0
+        for block in stream.blocks(blocksize=width*256):
+            values = np.sqrt(np.mean(block.reshape(-1, width)**2, axis=1))
+            rms[offset:offset+len(values)] = values
+            offset += len(values)
+    voiced = rms[rms > .001]
+    if not voiced.size:
+        return np.zeros_like(rms)
+    normalized = np.clip((rms-.003)/np.percentile(voiced, 95), 0, 1)
+    return np.convolve(np.pad(normalized, 1), [.2, .55, .25], "valid")
 
 
 def timeline(cues, out):
     out.mkdir(parents=True, exist_ok=True)
     width = RATE // FPS
     events = []
-    with sf.SoundFile(out / "voice.wav", "w", RATE, 1) as track:
+    with staged(out / "voice.wav") as wav, sf.SoundFile(wav, "w", RATE, 1) as track:
         for i, cue in enumerate(cues):
             start = track.tell()
             if cue.text:
@@ -69,11 +118,9 @@ def timeline(cues, out):
             events.append(dict(**asdict(cue), start=start/RATE, speech_end=end/RATE,
                                end=track.tell()/RATE))
         track.write(np.zeros(-track.tell() % width))
-    (out / "timeline.json").write_text(json.dumps(events, ensure_ascii=False, indent=2))
-    track, _ = sf.read(out / "voice.wav")
-    rms = np.sqrt(np.mean(track.reshape(-1, width)**2, axis=1))
-    scale = np.percentile(rms[rms > .001], 95)
-    levels = np.convolve(np.clip((rms-.003)/scale, 0, 1), [.2,.55,.25], "same")
+    with staged(out / "timeline.json") as metadata:
+        metadata.write_text(json.dumps(events, ensure_ascii=False, indent=2))
+    levels = mouth_levels(out / "voice.wav", width)
     # Adjacent phrases sharing a card form a single uninterrupted animation.
     ids = {card: i for i, card in enumerate(dict.fromkeys(c.card for c in cues if c.card))}
     spans = []
@@ -102,13 +149,18 @@ def timeline(cues, out):
 
 
 def render(out, frames, cards, *, preview=False, progress=None):
+    with staged(out / "jingzhe.mp4") as target:
+        encode(target, out / "voice.wav", frames, cards, preview, progress)
+
+
+def encode(target, audio, frames, cards, preview, progress):
     from playwright.sync_api import sync_playwright
 
     command = [imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
                "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
-               "-i", str(out / "voice.wav"), "-c:v", "h264_videotoolbox",
+               "-i", str(audio), "-c:v", "h264_videotoolbox",
                "-b:v", "7M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-               "-movflags", "+faststart", str(out / "jingzhe.mp4")]
+               "-movflags", "+faststart", str(target)]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         viewport = {"width": 540, "height": 960} if preview else {"width": 1080, "height": 1920}
