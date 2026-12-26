@@ -73,3 +73,14 @@ class EditorTests(unittest.TestCase):
             Path(page.session_state["export"][2]).unlink()
             generate()
             self.assertEqual(render.call_count, 2)
+
+    def test_stale_selection_label(self):
+        page = self.page
+        page.text_area[0].input("").run()
+        page.session_state["selection"] = "02　旧句。"
+        page.text_area[0].input("甲。乙。").run()
+        self.assertFalse(page.exception)
+        self.assertEqual(page.text_input[0].value, "乙。")
+        page.text_area[0].input("丙。").run()
+        self.assertFalse(page.exception)
+        self.assertEqual(page.text_input[0].value, "丙。")

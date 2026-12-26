@@ -56,17 +56,17 @@ def save_uploads():
 def tag_controls(cue):
     left, middle, right = st.columns([1, 1.65, 1], vertical_alignment="bottom")
     kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "公式",
-                                      "图片", "代码", "清屏", "重置"])
+                                      "图片", "代码", "清屏", "重置"], filter_mode=None)
     with middle:
         if kind in ("表情", "动作"):
-            value = st.selectbox("选择"+kind, EMOTIONS if kind == "表情" else ACTIONS)
+            value = st.selectbox("选择"+kind, EMOTIONS if kind == "表情" else ACTIONS, filter_mode=None)
         elif kind in ("停顿", "语速"):
             bounds = (0., 60., .5) if kind == "停顿" else (.5, 2., 1.)
             value = str(st.number_input("秒" if kind == "停顿" else "倍速", *bounds, step=.1))
         elif kind in ("图片", "代码"):
             types = IMAGES if kind == "图片" else CODE
             names = sorted(p.name for p in MEDIA.iterdir() if p.suffix[1:].lower() in types)
-            value = st.selectbox("本地素材", names, placeholder="请先上传素材")
+            value = st.selectbox("本地素材", names, filter_mode=None, placeholder="请先上传素材")
         elif kind in ("清屏", "重置"):
             value = ""
             st.caption("移除当前卡片" if kind == "清屏" else "恢复自动状态并清屏")
@@ -136,10 +136,17 @@ def main():
             st.info(str(exc))
             return
         sentences = [c for c in cues if c.text]
-        if state.get("selection", 0) >= len(sentences):
-            state.selection = 0
+        # Streamlit may return the old formatted label when the options change.
+        selected = state.get("selection", 0)
+        if isinstance(selected, str):
+            number, separator, _ = selected.partition("　")
+            selected = int(number) - 1 if separator and number.isdecimal() else 0
+        if not isinstance(selected, int) or not 0 <= selected < len(sentences):
+            selected = 0
+        if state.get("selection", 0) != selected:
+            state.selection = selected
         index = st.selectbox(f"选择句子 · 共 {len(sentences)} 句", range(len(sentences)),
-                             format_func=lambda i: f"{i+1:02}　{sentences[i].text}", key="selection")
+                             format_func=lambda i: f"{i+1:02}　{sentences[i].text}", key="selection", filter_mode=None)
         cue = sentences[index]
         if state.get("editing") != (index, cue.text):
             state.editing = (index, cue.text)
