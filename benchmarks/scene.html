@@ -1,0 +1,35 @@
+<meta charset="utf-8">
+<style>body{margin:0}text{font:600 52px 'PingFang SC';text-anchor:middle;fill:#40271c}</style>
+<svg width="1080" height="1920" xmlns="http://www.w3.org/2000/svg">
+<rect width="1080" height="1920" fill="#fff1d9"/>
+<path fill="#fff8eb" d="M0 470L1080 1100V1320L0 690Z"/>
+<g stroke="#40271c" stroke-width="12" stroke-linejoin="round">
+<path d="M990 0V440M900 540Q990 340 1080 540Z" fill="#df8748"/>
+<path d="M0 580H190M60 570V440H105V570H155V480H105" fill="#93ad83"/>
+<g id="card"><rect x="150" y="185" width="780" height="240" rx="40" fill="#fff" stroke-width="6"/>
+<text x="540" y="325" stroke="none">惊蛰工作室 · 渲染测试</text></g>
+<ellipse cx="540" cy="1460" rx="280" ry="260" fill="#ee993c"/>
+<g id="head" fill="#f3a43e">
+<path d="M270 1070Q160 520 470 900H610Q920 520 810 1070" />
+<rect x="225" y="870" width="630" height="510" rx="250"/>
+<path fill="#ffefd7" stroke="none" d="M515 878L451 1120Q160 1130 313 1310Q540 1440 767 1310Q920 1130 629 1120L565 878Z"/>
+<g fill="none"><circle cx="414" cy="1090" r="115"/><circle cx="666" cy="1090" r="115"/><path d="M529 1090h22"/></g>
+<g fill="#40271c"><g id="eyes"><ellipse cx="430" cy="1090" rx="32" ry="48"/><ellipse cx="650" cy="1090" rx="32" ry="48"/></g>
+<ellipse cx="540" cy="1160" rx="33" ry="22"/><ellipse id="mouth" cx="540" cy="1234" rx="51" ry="6"/></g>
+<path d="M540 868l-15 -18 30 -18 -30 -18 15 -18" fill="none"/>
+<g id="sign"><rect x="415" y="694" rx="50" width="250" height="100" fill="#ffd658"/><text x="540" y="760" stroke="none">惊蛰</text></g></g>
+<rect y="1490" width="1080" height="440" fill="#e9b470"/>
+<rect x="96" y="1280" width="105" height="200" rx="50" fill="#524841"/>
+<rect x="848" y="1350" width="160" height="150" rx="30" fill="#a4bd94"/>
+</g><text id="caption" x="540" y="1610">大家好，我是惊蛰。</text></svg>
+<script>
+function draw([t,level,phase]){
+ const set=(id,v)=>document.getElementById(id).setAttribute('transform',v);
+ set('head','translate(0 '+8*Math.sin(t*4)+') rotate('+3*Math.sin(t*2)+' 540 1350)');
+ set('sign','rotate('+5*Math.cos(t*4)+' 540 796)');
+ set('eyes','translate(0 1090) scale(1 '+Math.min(1,Math.abs(t%3-2)*10)+') translate(0 -1090)');
+ document.getElementById('mouth').setAttribute('ry',4+40*level);
+ set('card','translate(0 '+(-510*Math.max(0,Math.min(1,(Math.cos(t*1.5)-.4)*3)))+')');
+ document.getElementById('caption').style.opacity=phase<.97?1:0;
+}
+</script>

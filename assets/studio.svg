@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1920" viewBox="0 0 940.5 1672" stroke-linecap="round" stroke-linejoin="round">
+<title>Jingzhe in the studio</title>
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fff5e3"/><stop offset="1" stop-color="#ffedd1"/></linearGradient>
+ <linearGradient id="oak" x2="0" y2="1"><stop stop-color="#ffc16b"/><stop offset="1" stop-color="#efa346"/></linearGradient>
+ <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#faaa42"/><stop offset="1" stop-color="#ff9d26"/></linearGradient>
+ <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#ffb982"/><stop offset="1" stop-color="#ff9750"/></linearGradient>
+ <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#ffe369"/><stop offset="1" stop-color="#ffd138"/></linearGradient>
+ <linearGradient id="leaf" x2="1" y2=".2"><stop stop-color="#788532"/><stop offset="1" stop-color="#a8ad50"/></linearGradient>
+ <g id="sprig"><path fill="url(#leaf)" d="M0 0Q-28 -48 3 -60Q24 -67 34 -30Q32 -8 0 0"/><path fill="none" stroke="#828832" stroke-width="2" d="M0 0Q11 -21 8 -44"/></g>
+</defs>
+<g id="studio">
+ <rect width="941" height="1672" fill="url(#wall)"/>
+ <path fill="#fffaf0" opacity=".58" d="M0 816L650 1185V1277L0 909ZM0 957L535 1255V1290L0 990Z"/>
+ <g id="shelf" stroke="#874e20" stroke-width="5">
+  <rect x="-20" y="602" width="246" height="46" rx="9" stroke="none" fill="#df9430" opacity=".11"/>
+  <rect x="157" y="478" width="36" height="111" rx="5" fill="#e58b48"/>
+  <rect x="122" y="462" width="37" height="126" rx="5" fill="#a5a55f" stroke="#675026"/>
+  <path fill="#fff9dc" d="M-25 503H108Q104 584 75 586H10Q-18 581 -25 503Z"/>
+  <rect x="-30" y="586" width="261" height="37" rx="6" fill="url(#oak)"/>
+ </g>
+ <g id="plant">
+  <path d="M42 504Q76 432 15 439M46 493Q63 426 92 448M60 490Q0 447 18 510M31 485Q79 474 58 565T43 664T22 764" stroke="#838b39" stroke-width="5" fill="none"/>
+  <use xlink:href="#sprig" transform="translate(49 452) rotate(-64)"/>
+  <use xlink:href="#sprig" transform="translate(58 452) rotate(84) scale(.93)"/>
+  <use xlink:href="#sprig" transform="translate(34 477) rotate(-75)"/>
+  <use xlink:href="#sprig" transform="translate(47 480) rotate(164)"/>
+  <use xlink:href="#sprig" transform="translate(31 481) rotate(195)"/>
+  <use xlink:href="#sprig" transform="translate(61 478) rotate(137)"/>
+  <use xlink:href="#sprig" transform="translate(63 541) rotate(175) scale(.9)"/>
+  <use xlink:href="#sprig" transform="translate(51 591) rotate(211) scale(.85)"/>
+  <use xlink:href="#sprig" transform="translate(47 604) rotate(128)"/>
+  <use xlink:href="#sprig" transform="translate(42 669) rotate(191) scale(.75)"/>
+  <use xlink:href="#sprig" transform="translate(42 689) rotate(133) scale(.78)"/>
+  <use xlink:href="#sprig" transform="translate(31 740) rotate(171) scale(.87)"/>
+ </g>
+ <g id="lamp" stroke="#482506" stroke-width="5">
+  <path d="M871 0V442" stroke-width="7"/>
+  <rect x="849" y="436" width="44" height="51" rx="14" fill="#ec8c48"/>
+  <path d="M783 566C791 433 946 432 960 566Z" fill="#e68748"/>
+  <ellipse cx="872" cy="566" rx="89" ry="18" fill="#ffefc4"/>
+ </g>
+</g>
+<g id="jingzhe" fill="url(#coat)" stroke="#301300" stroke-width="12">
+ <g id="body">
+  <path d="M229 1380Q219 1287 317 1200H628Q722 1285 713 1380Z"/>
+  <path fill="#fff5df" stroke="none" d="M346 1368L346 1281Q326 1292 333 1260Q355 1200 478 1195Q598 1200 620 1262Q631 1291 599 1276L599 1368Z"/>
+  <path fill="none" stroke-width="8" d="M302 1316L287 1296M641 1316L657 1296"/>
+ </g>
+ <g id="head">
+  <g id="ear-left">
+   <path d="M246 1017C190 922 176 726 267 731Q323 730 399 862Z"/>
+   <path stroke="none" fill="url(#shell)" d="M256 971C232 897 222 770 266 768Q295 764 358 880Z"/>
+  </g>
+  <g id="ear-right">
+   <path d="M696 1017C751 922 767 726 676 731Q620 730 544 862Z"/>
+   <path stroke="none" fill="url(#shell)" d="M687 971C711 897 721 770 677 768Q648 764 585 880Z"/>
+  </g>
+  <path id="face" stroke="none" d="M361 873Q473 818 582 873C685 928 765 1066 729 1147Q682 1240 473 1240Q258 1240 211 1147C176 1066 257 928 361 873"/>
+  <path id="blaze" fill="#ffedcc" stroke="none" d="M435 852Q472 847 509 852L491 934Q473 1006 528 1060L598 1087C680 1041 736 1133 681 1187Q653 1216 582 1237Q654 1295 574 1281Q576 1321 519 1305Q489 1344 455 1343L447 1326Q387 1340 390 1298Q346 1310 370 1279Q301 1292 358 1234Q289 1215 260 1184C207 1120 269 1046 350 1089L413 1062Q462 1005 453 936Z"/>
+  <path fill="none" d="M238 1007Q174 1110 232 1179Q270 1221 360 1232M705 1007Q769 1110 711 1179Q673 1221 583 1232M401 855Q472 842 542 855"/>
+  <path fill="none" stroke-width="7" d="M238 1007Q275 915 361 873M705 1007Q668 915 582 873"/>
+  <g fill="#301300" stroke="none">
+   <path id="brow-left" d="M352 912C364 878 422 887 422 911Q420 925 404 916Q390 903 367 922Q346 932 352 912"/>
+   <path id="brow-right" d="M593 912C581 878 523 887 523 911Q525 925 541 916Q555 903 578 922Q599 932 593 912"/>
+   <g id="eye-left"><ellipse cx="391" cy="1024" rx="45" ry="46" fill="#fffdf7"/><g id="pupil-left" transform="translate(-10 0)"><ellipse cx="402" cy="1024" rx="28" ry="36"/><ellipse cx="411" cy="1009" rx="7" ry="8" fill="white"/></g></g>
+   <g id="eye-right"><ellipse cx="554" cy="1024" rx="45" ry="46" fill="#fffdf7"/><g id="pupil-right" transform="translate(10 0)"><ellipse cx="543" cy="1024" rx="28" ry="36"/><ellipse cx="532" cy="1009" rx="7" ry="8" fill="white"/></g></g>
+   <path id="nose" d="M446 1061C446 1039 502 1039 502 1061Q500 1083 474 1086Q448 1083 446 1061"/>
+  </g>
+  <path id="mouth" d="M430 1119Q473 1156 519 1119" fill="none"/>
+  <g id="glasses" fill="none" stroke-width="13">
+   <circle cx="377" cy="1020" r="68"/><circle cx="568" cy="1020" r="68"/>
+   <path d="M445 1018Q472 1000 500 1018M303 1013H308M637 1013H641" />
+  </g>
+  <g id="clip" stroke-width="7">
+   <path fill="#603212" d="M429 852Q425 830 471 836Q518 830 514 852Z"/>
+   <path id="spring" fill="none" d="M473 838C466 831 448 827 455 818C467 808 501 820 488 826C470 834 437 806 464 800C482 796 502 811 482 812C466 812 439 787 463 784C489 781 503 797 478 795Q467 794 472 774"/>
+   <g id="nameplate">
+    <rect x="361" y="674" width="223" height="99" rx="49" fill="url(#brass)" stroke-width="9"/>
+    <text x="472" y="745" text-anchor="middle" fill="#301300" stroke-width="2" font-family="PingFang SC, Noto Sans CJK SC, sans-serif" font-weight="800" font-size="63">惊蛰</text>
+   </g>
+  </g>
+ </g>
+</g>
+<g id="desk">
+ <rect y="1364" width="941" height="308" fill="url(#oak)"/>
+ <rect y="1450" width="941" height="26" fill="#ae591b" opacity=".22"/>
+ <path d="M0 1364H941M0 1450H941" stroke="#79401b" stroke-width="7"/>
+ <g fill="#a24e0e" opacity=".23">
+  <ellipse cx="145" cy="1405" rx="112" ry="12"/><ellipse cx="346" cy="1382" rx="90" ry="11"/>
+  <ellipse cx="605" cy="1382" rx="90" ry="11"/><ellipse cx="828" cy="1395" rx="97" ry="11"/>
+ </g>
+</g>
+<g id="paws" stroke="#301300" stroke-width="10" fill="#ffedcc">
+ <g id="paw-left"><path d="M275 1353C275 1277 399 1276 399 1352Q399 1385 337 1385Q275 1385 275 1353Z"/>
+ <path stroke-width="6" fill="none" d="M314 1380Q319 1368 311 1352M352 1382Q360 1369 354 1359"/></g>
+ <g id="paw-right"><path d="M542 1353C542 1277 666 1276 666 1352Q666 1385 604 1385Q542 1385 542 1353Z"/>
+ <path stroke-width="6" fill="none" d="M582 1382Q578 1370 584 1353M626 1381Q621 1364 629 1356"/></g>
+</g>
+<g id="microphone" stroke="#2d1609" stroke-width="7" fill="#4a372b">
+ <ellipse cx="113" cy="1395" rx="60" ry="17"/>
+ <ellipse cx="113" cy="1386" rx="60" ry="13" fill="#665247"/>
+ <rect x="101" y="1334" width="23" height="54" rx="6"/>
+ <path d="M71 1259C42 1349 149 1375 160 1294" stroke-width="20" fill="none"/>
+ <path d="M71 1259C42 1349 149 1375 160 1294" stroke="#735948" stroke-width="8" fill="none"/>
+ <g transform="rotate(36 143 1232)">
+  <rect x="96" y="1150" width="94" height="164" rx="47" fill="#594538"/>
+  <path d="M109 1184Q140 1178 174 1184M105 1204H132M147 1204H178M107 1226H163" fill="none" stroke-width="9"/>
+ </g>
+ <circle cx="74" cy="1263" r="14"/><circle cx="155" cy="1295" r="16"/>
+</g>
+<g id="coffee" stroke="#321b0b" fill="#afbc77" stroke-width="6">
+ <path fill-rule="evenodd" d="M855 1315C943 1268 929 1391 853 1378ZM862 1330C907 1302 907 1362 862 1360Z"/>
+ <path d="M747 1287H873V1352Q873 1400 810 1400Q747 1400 747 1352Z"/>
+ <ellipse cx="810" cy="1284" rx="63" ry="16" fill="#d0d493"/>
+ <ellipse cx="810" cy="1290" rx="49" ry="7" fill="#421f09" stroke="none"/>
+</g>
+</svg>

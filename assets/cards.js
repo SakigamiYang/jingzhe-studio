@@ -1,0 +1,51 @@
+const panels = [];
+window.prepareCards = async entries => {
+  for (const [kind, value, line] of entries) {
+    const panel = document.createElement("div");
+    panel.className = "card";
+    panel.dataset.label = kind === "公式" ? "数学小课堂" : kind;
+    const body = document.createElement(kind === "代码" ? "pre" : "div");
+    panel.append(body);
+    document.body.append(panel);
+    try {
+      if (kind === "公式") {
+        katex.render(value, body, {displayMode:true, trust:false, maxSize:10, maxExpand:500});
+      } else if (kind === "图片") {
+        const image = new Image();
+        image.src = value;
+        await image.decode();
+        body.append(image);
+      } else if (kind === "代码") {
+        // Only Pygments-escaped HTML reaches this branch.
+        body.innerHTML = value;
+      } else {
+        body.textContent = value;
+      }
+      body.getBoundingClientRect();
+      await document.fonts.ready;
+      let size = parseFloat(getComputedStyle(body).fontSize);
+      while (body.scrollWidth > 760 || panel.offsetHeight > 490) {
+        size -= 2;
+        if (size < (kind === "代码" ? 26 : 36)) throw Error("内容过长，请拆分卡片");
+        body.style.fontSize = size+"px";
+      }
+    } catch (error) {
+      throw Error("第 "+line+" 行："+error.message);
+    }
+    panels.push(panel);
+  }
+};
+
+let previous;
+const drawActor = window.draw;
+window.draw = frame => {
+  drawActor(frame);
+  const [index, elapsed, left] = frame.slice(7);
+  const panel = panels[index];
+  if (previous && previous !== panel) previous.style.opacity = 0;
+  previous = panel;
+  if (!panel) return;
+  const amount = smooth(Math.min(elapsed/.18,left/.12));
+  panel.style.opacity = amount;
+  panel.style.transform = "translate(-50%,-50%) translateY("+24*(1-amount)+"px) scale("+(.96+.04*amount)+")";
+};

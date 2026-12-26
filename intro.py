@@ -1,0 +1,149 @@
+"""Render a UTF-8 Jingzhe script locally."""
+import argparse
+import base64
+from dataclasses import asdict
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+import subprocess
+
+import imageio_ffmpeg
+import numpy as np
+import soundfile as sf
+
+from app import MODEL_DIR, STYLE, VOICE, load_tts, synthesize
+from script import parse
+from cards import install_cards, prepare
+
+ROOT = Path(__file__).resolve().parent
+FPS = 30
+RATE = 24000
+CACHE = ROOT / "output" / "speech"
+
+
+def speech(cue, cache=CACHE):
+    cache.mkdir(parents=True, exist_ok=True)
+    key = [MODEL_DIR.name, VOICE, STYLE, "zh-0.55-v1", cue.text, cue.speed]
+    path = cache / (sha256(json.dumps(key).encode()).hexdigest() + ".wav")
+    if not path.exists():
+        print("Generate", cue.line, flush=True)
+        model, lock = load_tts()
+        with lock:
+            wav = synthesize(model, cue.text)
+        if cue.speed != 1:
+            wav = subprocess.run(
+                [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", "-",
+                 "-af", f"atempo={cue.speed}", "-f", "wav", "-"],
+                input=wav, capture_output=True, check=True).stdout
+        samples, rate = sf.read(BytesIO(wav))
+        if rate != RATE or not np.any(abs(samples) > .008):
+            raise ValueError(f"第 {cue.line} 行：配音无效")
+        sf.write(path, samples, rate)
+    else:
+        print("Reuse", cue.line, flush=True)
+    samples, rate = sf.read(path)
+    active = np.flatnonzero(abs(samples) > .008)
+    if rate != RATE or not active.size:
+        raise ValueError(f"Invalid cached audio: {path}")
+    return samples[max(0, active[0]-1200):active[-1]+1800]
+
+
+def timeline(cues, out):
+    out.mkdir(parents=True, exist_ok=True)
+    width = RATE // FPS
+    events = []
+    with sf.SoundFile(out / "voice.wav", "w", RATE, 1) as track:
+        for i, cue in enumerate(cues):
+            start = track.tell()
+            if cue.text:
+                track.write(speech(cue))
+            end = track.tell()
+            gap = cue.pause
+            if cue.text:
+                if i == len(cues)-1:
+                    gap = .6
+                elif cues[i+1].text:
+                    gap = .18
+            track.write(np.zeros(round(RATE*gap)))
+            events.append(dict(**asdict(cue), start=start/RATE, speech_end=end/RATE,
+                               end=track.tell()/RATE))
+        track.write(np.zeros(-track.tell() % width))
+    (out / "timeline.json").write_text(json.dumps(events, ensure_ascii=False, indent=2))
+    track, _ = sf.read(out / "voice.wav")
+    rms = np.sqrt(np.mean(track.reshape(-1, width)**2, axis=1))
+    scale = np.percentile(rms[rms > .001], 95)
+    levels = np.convolve(np.clip((rms-.003)/scale, 0, 1), [.2,.55,.25], "same")
+    # Adjacent phrases sharing a card form a single uninterrupted animation.
+    ids = {card: i for i, card in enumerate(dict.fromkeys(c.card for c in cues if c.card))}
+    spans = []
+    for cue, event in zip(cues, events):
+        key = ids.get(cue.card, -1)
+        if spans and spans[-1][0] == key:
+            spans[-1][2] = event["end"]
+            spans.append(spans[-1])
+        else:
+            spans.append([key, event["start"], event["end"]])
+    index = 0
+    for frame, level in enumerate(levels):
+        t = frame/FPS
+        while index+1 < len(events) and t >= events[index]["end"]:
+            index += 1
+        e = events[index]
+        u = t-e["start"]
+        text = e["text"]
+        # Page long subtitles within the measured phrase duration.
+        pages = (len(text)+33)//34
+        page = int(u*pages/max(.001,e["speech_end"]-e["start"]))
+        caption = text[page*34:page*34+34]
+        card, start, end = spans[index]
+        yield [t, e["emotion"], e["action"], u, e["end"]-t,
+               float(level) if caption else 0, caption, card, t-start, end-t]
+
+
+def render(out, frames, cards):
+    from playwright.sync_api import sync_playwright
+
+    command = [imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
+               "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
+               "-i", str(out / "voice.wav"), "-c:v", "h264_videotoolbox",
+               "-b:v", "7M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+               "-movflags", "+faststart", str(out / "jingzhe.mp4")]
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(viewport={"width":1080, "height":1920})
+        page.set_content("<!doctype html><style>body{margin:0}svg{display:block}</style>" +
+                         (ROOT / "assets/studio.svg").read_text())
+        page.add_script_tag(path=str(ROOT / "assets/intro.js"))
+        install_cards(page, cards)
+        page.evaluate("document.fonts.ready")
+        session = page.context.new_cdp_session(page)
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
+            for frame in frames:
+                page.evaluate("draw", frame)
+                data = session.send("Page.captureScreenshot", {"format":"jpeg", "quality":95})
+                encoder.stdin.write(base64.b64decode(data["data"]))
+        if encoder.returncode:
+            raise subprocess.CalledProcessError(encoder.returncode, command)
+        browser.close()
+    print(len(frames), "frames", len(frames)/FPS, "seconds")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("script", type=Path, nargs="?", default=ROOT/"examples/intro.txt")
+    parser.add_argument("--audio-only", action="store_true")
+    args = parser.parse_args()
+    try:
+        cues = parse(args.script.read_text(encoding="utf-8-sig"))
+        cards = dict.fromkeys(c.card for c in cues if c.card)
+        if not args.audio_only:
+            for card in cards:
+                cards[card] = prepare(card, args.script.parent)
+    except ValueError as exc:
+        parser.error(str(exc))
+    out = ROOT / "output" / "renders" / args.script.stem
+    frames = list(timeline(cues, out))
+    if not args.audio_only:
+        render(out, frames, cards)
+    print(out)
