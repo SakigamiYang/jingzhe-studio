@@ -161,7 +161,10 @@ def main():
     editor, viewer = st.columns([1.7, 1], gap="large")
     with editor:
         writer_panel()
-        st.text_area("口播稿", key="draft", height=216, placeholder="粘贴中文口播稿，换行可分句")
+        # Outside the form, Streamlit applies edits on blur (Tab or click).
+        st.html('<style>.st-key-draft [data-testid="InputInstructions"] {display:none}</style>')
+        st.text_area("口播稿", key="draft", height=216,
+                     placeholder="粘贴中文口播稿，按 Tab 或点击别处自动保存并分句")
         if not DRAFT.exists() or DRAFT.read_text() != state.draft:
             with staged(DRAFT) as temp:
                 temp.write_text(state.draft)
