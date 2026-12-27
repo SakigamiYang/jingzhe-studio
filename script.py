@@ -26,6 +26,7 @@ class Cue:
     card: Card | None = None
     offset: int = 0
     continuation: bool = False
+    take: str = ""
 
 
 def automatic(text):

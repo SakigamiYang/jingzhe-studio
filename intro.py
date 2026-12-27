@@ -15,6 +15,7 @@ import numpy as np
 import soundfile as sf
 
 from speech_engine import MODEL_DIR, REFERENCE_ID, VOICE, load_tts, synthesize
+from authoring import spoken
 from script import parse
 from cards import install_cards, prepare
 
@@ -55,7 +56,10 @@ def read_clip(path):
 
 def speech(cue, cache=CACHE):
     cache.mkdir(parents=True, exist_ok=True)
-    key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "reference-v1", cue.text, cue.speed]
+    words = spoken(cue.text)
+    key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "reference-v1", words, cue.speed]
+    if cue.take:
+        key.append(cue.take)
     path = cache / (sha256(json.dumps(key).encode()).hexdigest() + ".wav")
     if path.exists():
         clip = read_clip(path)
@@ -64,7 +68,7 @@ def speech(cue, cache=CACHE):
         print("Regenerating invalid cache for line", cue.line)
     print("Generate", cue.line, flush=True)
     with staged(path) as temp:
-        wav = synthesize(load_tts(), cue.text)
+        wav = synthesize(load_tts(), words)
         if cue.speed != 1:
             wav = subprocess.run(
                 [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", "-",

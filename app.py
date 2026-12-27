@@ -1,4 +1,6 @@
 """Single-user local script editor and video preview."""
+from dataclasses import replace
+from uuid import uuid4
 from hashlib import sha256
 from io import BytesIO
 import soundfile as sf
@@ -9,6 +11,7 @@ from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
 import writer
+from authoring import review, spoken
 from cards import prepare
 from intro import ROOT, RATE, FPS, render, speech, staged, timeline
 from script import ACTIONS, EMOTIONS, parse
@@ -91,7 +94,7 @@ def draft_key(cues):
     files = {c.card.value for c in cues if c.card and c.card.kind in ("图片", "代码")}
     assets = [(name, stamp(MEDIA/name)) for name in sorted(files)
               if (MEDIA/name).resolve().is_relative_to(MEDIA.resolve())]
-    return sha256((state.draft + repr(assets)).encode()).hexdigest()
+    return sha256((state.draft + repr(assets) + repr([c.take for c in cues])).encode()).hexdigest()
 
 
 def make_video(cues, single, identity):
@@ -126,12 +129,15 @@ def writer_panel():
         if not models:
             st.info("复制 llm.example.json 为 llm.local.json，填写模型和密钥即可启用。")
             return
+        mode_col, duration_col, model_col = st.columns([2, 1, 1.4])
+        mode = mode_col.radio("处理方式", ["改写并加标签", "只加标签"], horizontal=True)
+        target = duration_col.selectbox("目标时长", [0, 30, 60, 90, 120, 180, 300],
+            format_func=lambda n: f"{n} 秒" if n else "不限", filter_mode=None,
+            disabled=mode == "只加标签")
+        index = model_col.selectbox("编稿模型", range(len(models)),
+                                    format_func=lambda i: models[i].name, filter_mode=None)
+        provider = models[index]
         with st.form("writer", enter_to_submit=False, border=False):
-            mode_col, model_col = st.columns([2, 1])
-            mode = mode_col.radio("处理方式", ["改写并加标签", "只加标签"], horizontal=True)
-            index = model_col.selectbox("编稿模型", range(len(models)),
-                                        format_func=lambda i: models[i].name, filter_mode=None)
-            provider = models[index]
             source = st.text_area("原始材料", height=160, key="source_material",
                                   placeholder="粘贴文章、话题或现成口播稿，然后点击生成。")
             st.caption("将向所选模型发送原始材料和编稿提示词，可能产生 API 费用。生成成功后直接替换下方口播稿。")
@@ -139,15 +145,80 @@ def writer_panel():
         if submitted:
             try:
                 with st.spinner("正在改写、断句并安排表情和停顿…"):
-                    draft = writer.generate(provider, source, mode)
+                    draft = writer.generate(provider, source, mode, target=target if mode == "改写并加标签" else 0)
                     for cue in parse(draft):
                         if cue.card and cue.card.kind in ("图片", "代码"):
                             prepare(cue.card, MEDIA)
             except ValueError as exc:
                 st.error(str(exc))
-                return
+                return provider
             state.draft = draft
+            state.target = target if mode == "改写并加标签" else 0
             state.pop("pending_index", None)
+            state.takes = {}
+        return provider
+
+
+def rewrite_panel(provider, sentences, index, edit_key):
+    cue = sentences[index]
+    with st.expander("AI 改写本句"):
+        st.caption("只向所选模型发送本句、前后各一句正文及改写要求，可能产生 API 费用。")
+        instruction = st.selectbox("改写方向", ["更口语", "更简短", "更严谨", "一本正经地搞笑"],
+                                   filter_mode=None)
+        identity = (edit_key, instruction, provider.name)
+        if st.button("生成改写建议"):
+            state.pop("suggestion", None)
+            try:
+                with st.spinner("正在改写本句…"):
+                    state.suggestion = identity, writer.rewrite(provider, sentences, index, instruction)
+            except ValueError as exc:
+                st.warning(str(exc))
+        if state.get("suggestion") and state.suggestion[0] == identity:
+            st.text(state.suggestion[1])
+            state.proposed = state.suggestion[1]
+            st.button("采用这句", on_click=edit_sentence, args=(cue, index),
+                      kwargs={"edit_key": "proposed"})
+
+
+def voice_controls(cues, index):
+    # Distinguish repeated lines while retaining takes across unrelated edits.
+    counts = {}
+    keys = {}
+    for cue in cues:
+        if cue.text:
+            pair = (cue.text, cue.speed)
+            counts[pair] = counts.get(pair, 0) + 1
+            keys[cue.offset] = (*pair, counts[pair])
+    takes = state.setdefault("takes", {})
+    cue = [c for c in cues if c.text][index]
+    key = keys[cue.offset]
+    history = takes.get(key, [""])
+    words = spoken(cue.text)
+    if words != cue.text:
+        st.caption(f"实际朗读 · {words}")
+    a, b, c = st.columns(3)
+    listen = a.button("试听本句", width="stretch")
+    retry = b.button("重新配音", width="stretch")
+    undo = c.button("恢复上一版", disabled=len(history) == 1, width="stretch")
+    if retry:
+        history = history + [uuid4().hex]
+    elif undo:
+        history = history[:-1]
+    audio_key = (VOICE, cue.text, cue.speed)
+    if listen or retry or undo:
+        with st.spinner("正在配音…"):
+            wav = BytesIO()
+            sf.write(wav, speech(replace(cue, take=history[-1])), RATE, format="WAV")
+            takes[key] = history
+            state.preview = (audio_key, wav.getvalue())
+            state.preview_take = history[-1]
+    if len(history) > 1:
+        st.caption(f"本句配音第 {len(history)} 版 · 当前会话内用于预览和导出")
+    if (state.get("preview") and state.preview[0] == audio_key
+            and state.get("preview_take") == history[-1]):
+        st.audio(state.preview[1], format="audio/wav")
+    return [replace(c, take=takes[keys[c.offset]][-1])
+            if c.text and keys[c.offset] in takes else c for c in cues]
 
 
 def main():
@@ -160,7 +231,7 @@ def main():
     load_tts()
     editor, viewer = st.columns([1.7, 1], gap="large")
     with editor:
-        writer_panel()
+        provider = writer_panel()
         # Outside the form, Streamlit applies edits on blur (Tab or click).
         st.html('<style>.st-key-draft [data-testid="InputInstructions"] {display:none}</style>')
         st.text_area("口播稿", key="draft", height=216,
@@ -176,6 +247,12 @@ def main():
             st.info(str(exc))
             return
         sentences = [c for c in cues if c.text]
+        seconds, warnings = review(cues, state.get("target", 0))
+        st.caption(f"约 {seconds:.1f} 秒 · 按每秒 4 字估算，含停顿，以成片为准")
+        if warnings:
+            with st.expander(f"稿件检查 · {len(warnings)} 条提示（不核验事实）"):
+                for warning in warnings:
+                    st.write(warning)
         # Remount both widgets when the draft changes, even for equal-length lists.
         # Only edits made through the sentence controls retain the selected row.
         revision = sha256(state.draft.encode()).hexdigest()
@@ -192,23 +269,18 @@ def main():
         st.text_input("单句修改 · 回车或移开焦点同步到原稿", value=cue.text, key=edit_key,
                       on_change=edit_sentence, args=(cue, index), kwargs={"edit_key": edit_key})
         tag_controls(cue, index)
+        if provider:
+            rewrite_panel(provider, sentences, index, edit_key)
         with st.expander("上传素材 · 图片与代码"):
             st.file_uploader("选择文件，上传后在标签类型中选择图片或代码",
                              type=sorted(IMAGES | CODE), accept_multiple_files=True,
                              key="uploads", on_change=save_uploads)
             st.caption("素材保存在本机，可重复使用。代码只展示，不执行。")
-        a, b, c = st.columns([1, 1, 1.3])
-        listen = a.button("试听本句", width="stretch")
+        cues = voice_controls(cues, index)
+        cue = [c for c in cues if c.text][index]
+        b, c = st.columns(2)
         single = b.button("预览本句", width="stretch")
         full = c.button("生成完整视频", type="primary", width="stretch")
-        audio_key = (VOICE, cue.text, cue.speed)
-        if listen:
-            with st.spinner("正在配音…"):
-                wav = BytesIO()
-                sf.write(wav, speech(cue), RATE, format="WAV")
-                state.preview = (audio_key, wav.getvalue())
-        if state.get("preview") and state.preview[0] == audio_key:
-            st.audio(state.preview[1], format="audio/wav")
         key = draft_key(cues)
         for slot in ("export", "video", "last_sentence"):
             cached = state.get(slot)

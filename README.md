@@ -2,6 +2,8 @@
 
 Local Mandarin animation studio for Apple Silicon Macs. Requires uv, Metal, Google Chrome and npm.
 
+See the [version plan](ROADMAP.md).
+
 ## GPT prompt
 
 [惊蛰口播稿 · 中文提示词](prompts/惊蛰口播稿.md) — Copy the entire file into GPT, fill in the last section, and paste the resulting script into Streamlit without the code fences.
@@ -51,6 +53,21 @@ Paste source material into 原始材料 and click 生成口播稿. Only this but
 sends the source and prompt to the selected service. A successful result
 replaces the editable script and is saved locally without confirmation.
 Failures leave the draft intact. Video generation remains manual.
+
+The target duration applies to rewriting only. Runtime estimates assume four
+characters per second and include pauses and speed changes. Local checks flag
+repetitions, unresolved text and timing deviations. Verify facts manually.
+The prompt handles spoken forms during rewriting. For literal scripts, common
+percentages and four-digit years are normalized for speech only.
+
+AI 改写本句 sends the selected line, one neighboring line on each side and
+the rewrite instructions to the selected service on request. Click 采用这句
+to apply a suggestion. Existing tags stay in place.
+
+重新配音 creates a fresh take for the selected occurrence. 恢复上一版 steps
+back through takes. Preview and export use the active take. Selections last
+for the Streamlit session and reset on successful full AI drafting. Identical
+lines at the same speed are tracked by occurrence, so check them after reordering.
 
 ## VoxCPM2 voice experiment
 

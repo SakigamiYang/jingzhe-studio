@@ -122,3 +122,43 @@ class EditorTests(unittest.TestCase):
             next(b for b in page.button if b.label == "生成口播稿").click().run()
             self.assertEqual(self.draft.read_text(), "[表情:认真]修改后。")
             self.assertFalse(page.exception)
+
+    def test_take_survives_export_and_undo(self):
+        import numpy as np
+        page = self.page
+
+        def click(label):
+            next(b for b in page.button if b.label == label).click().run()
+            self.assertFalse(page.exception)
+
+        def fake_render(folder, *args, **kwargs):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder/"jingzhe.mp4").write_bytes(b"test")
+
+        page.selectbox[0].select(1).run()
+        with patch("intro.speech", return_value=np.ones(100)) as speak, \
+                patch("intro.timeline", return_value=[[0]]) as timeline, \
+                patch("intro.render", fake_render):
+            click("重新配音")
+            take = speak.call_args.args[0].take
+            self.assertTrue(take)
+            click("生成完整视频")
+            self.assertEqual([c.take for c in timeline.call_args.args[0]], ["", take])
+            self.assertTrue(page.get("download_button"))
+            click("恢复上一版")
+            self.assertFalse(speak.call_args.args[0].take)
+            self.assertFalse(page.get("download_button"))
+
+    def test_rewrite_requires_acceptance(self):
+        from writer import Provider
+        page = self.page
+        with patch("writer.providers", return_value=[Provider("Test", "https://example.com", "x", "")]), \
+                patch("writer.request_text", return_value="乙。"):
+            page.run()
+            page.text_area(key="draft").input("甲。[表情:认真]甲。").run()
+            next(s for s in page.selectbox if s.label.startswith("选择句子")).select(1).run()
+            next(b for b in page.button if b.label == "生成改写建议").click().run()
+            self.assertEqual(self.draft.read_text(), "甲。[表情:认真]甲。")
+            next(b for b in page.button if b.label == "采用这句").click().run()
+            self.assertFalse(page.exception)
+            self.assertEqual(self.draft.read_text(), "甲。[表情:认真]乙。")
