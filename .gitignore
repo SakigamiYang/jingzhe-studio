@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 output/
 node_modules/
+
+/llm.local.json

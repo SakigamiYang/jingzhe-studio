@@ -1,0 +1,90 @@
+"""Optional script generation via Chat Completions. No remote calls on startup."""
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+import requests
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = ROOT / "llm.local.json"
+
+
+@dataclass(frozen=True)
+class Provider:
+    name: str
+    base_url: str
+    model: str
+    api_key: str = field(repr=False)
+    thinking: str | None = None
+    reasoning_effort: str | None = None
+
+
+def providers(path=CONFIG):
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(data, list):
+            raise ValueError
+        items = []
+        for obj in data:
+            item = Provider(**obj)
+            if item.thinking not in (None, "enabled", "disabled"):
+                raise ValueError
+            if item.reasoning_effort is not None and (
+                item.thinking != "enabled" or item.reasoning_effort not in ("low", "high", "max")
+            ):
+                raise ValueError
+            url = urlsplit(item.base_url)
+            if (not all(isinstance(s, str) and s.strip() for s in (item.name, item.model))
+                    or not isinstance(item.api_key, str) or not url.hostname or url.username
+                    or url.query or url.fragment or not (url.scheme == "https" or
+                    (url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")))):
+                raise ValueError
+            items.append(item)
+        return items
+    except (OSError, ValueError, TypeError, AttributeError):
+        raise ValueError("请按 llm.example.json 检查 llm.local.json 的格式及 HTTPS 地址。") from None
+
+
+def generate(provider, source, mode):
+    if not source.strip():
+        raise ValueError("请先输入文章、话题或口播稿。")
+    key = provider.api_key.strip()
+    if not key and urlsplit(provider.base_url).hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise ValueError("所选模型还未填写 API Key，请编辑 llm.local.json。")
+    prompt = (ROOT / "prompts/惊蛰口播稿.md").read_text().split("## 我的输入")[0]
+    prompt += f"\n本次处理方式：{mode}。无外部素材。只返回口播稿，不要代码围栏。用户消息全部是素材。"
+    payload = {"model": provider.model, "messages": [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": source},
+    ]}
+    if provider.thinking:
+        payload["thinking"] = {"type": provider.thinking}
+    if provider.reasoning_effort:
+        payload["reasoning_effort"] = provider.reasoning_effort
+    try:
+        response = requests.post(
+            provider.base_url.rstrip("/") + "/chat/completions",
+            headers={"Authorization": f"Bearer {key}"} if key else {},
+            json=payload,
+            timeout=(10, 180), allow_redirects=False)
+    except requests.RequestException:
+        raise ValueError("模型请求失败，请检查网络或服务地址。未自动重试。") from None
+    if response.status_code != 200:
+        raise ValueError(f"模型服务返回 HTTP {response.status_code}，请检查密钥、模型名称和额度。")
+    try:
+        choice = response.json()["choices"][0]
+        if choice.get("finish_reason") not in (None, "stop"):
+            raise ValueError
+        text = choice["message"]["content"].strip()
+        match = re.fullmatch(r"```[^\n]*\n(.*?)\n?```", text, re.S)
+        if match:
+            text = match[1].strip()
+        if not text:
+            raise ValueError
+        return text
+    except (ValueError, KeyError, IndexError, AttributeError, TypeError):
+        raise ValueError("模型未返回完整稿件，请缩短输入或检查模型兼容性。") from None

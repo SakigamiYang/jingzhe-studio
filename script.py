@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 import re
 
+from subtitles import split_clips
+
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
 ACTIONS = "点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵".split()
 
@@ -23,6 +25,7 @@ class Cue:
     pause: float = 0
     card: Card | None = None
     offset: int = 0
+    continuation: bool = False
 
 
 def automatic(text):
@@ -84,7 +87,10 @@ def parse(source):
                     move = ""
                 if action or move:
                     last_auto = count
-                cues.append(Cue(text, emotion or mood, action or move, speed, line, card=card, offset=offset))
+                for delta, part in split_clips(text):
+                    cues.append(Cue(part, emotion or mood, "" if delta else action or move,
+                                    speed, line, card=card, offset=offset+delta,
+                                    continuation=bool(delta)))
                 count += 1
                 action = ""
     if action:

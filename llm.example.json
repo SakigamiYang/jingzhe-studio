@@ -1,0 +1,17 @@
+[
+  {
+    "name": "DeepSeek · 快速",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "api_key": "",
+    "thinking": "disabled"
+  },
+  {
+    "name": "DeepSeek · 深度思考",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "api_key": "",
+    "thinking": "enabled",
+    "reasoning_effort": "high"
+  }
+]

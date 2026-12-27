@@ -8,7 +8,7 @@ const pulse = x => Math.exp(-x*x);
 const {sin, cos} = Math;
 const svg = document.querySelector("svg");
 svg.insertAdjacentHTML("beforeend", `
-  <text id="subtitle" x="470" y="1508" font-family="PingFang SC" font-size="40" font-weight="600" stroke="#fff1d8" stroke-width="8" paint-order="stroke" fill="#361907" text-anchor="middle"/>
+  <text id="subtitle" x="470" y="1504" font-family="PingFang SC" font-size="55" font-weight="700" stroke="#fff1d8" stroke-width="10" paint-order="stroke" fill="#361907" text-anchor="middle"/>
 `);
 for (const side of ["left","right"]) {
   const x = side === "left" ? 391 : 554;
@@ -16,11 +16,6 @@ for (const side of ["left","right"]) {
   el("eye-"+side).insertAdjacentHTML("afterend", `<path id="lid-${side}" d="M${x-39} 1025 q39 11 78 0" fill="none" stroke="#301300" stroke-width="10"/>`);
 }
 el("mouth").insertAdjacentHTML("afterend", '<path id="tongue" fill="#ff9380" stroke="none"/>');
-
-const second = el("subtitle").cloneNode();
-second.id = "second";
-second.setAttribute("y",1558);
-svg.appendChild(second);
 
 // Resting mouth curvature, eyebrow angle, gaze offset, eye closure.
 const moods = {
@@ -71,8 +66,5 @@ window.draw = ([t, mood, action, u, remaining, level, subtitle]) => {
   el("mouth").setAttribute("fill","#61291e");
   el("mouth").setAttribute("d",`M433 ${y} q40 ${arc} 80 0 q-40 ${arc+depth} -80 0Z`);
   el("tongue").setAttribute("d",level>.45 ? `M455 ${y+(arc+depth)*.36} q18 -10 36 0 q-18 ${depth*.17} -36 0` : "");
-  const chars = Array.from(subtitle);
-  const split = chars.length>17 ? Math.ceil(chars.length/2) : chars.length;
-  el("subtitle").textContent = chars.slice(0,split).join("");
-  second.textContent = chars.slice(split).join("");
+  el("subtitle").textContent = subtitle;
 };

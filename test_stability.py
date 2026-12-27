@@ -1,7 +1,6 @@
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Lock
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -33,7 +32,7 @@ class StabilityTests(TestCase):
         buf = BytesIO()
         sf.write(buf, np.ones(24000)*.3, 24000, format="WAV")
         cue = parse("测试。")[0]
-        with patch("intro.load_tts", return_value=(None, Lock())), \
+        with patch("intro.load_tts", return_value=None), \
                 patch("intro.synthesize", return_value=buf.getvalue()) as synth:
             original = intro.speech(cue, self.out)
             path = next(self.out.glob("*.wav"))

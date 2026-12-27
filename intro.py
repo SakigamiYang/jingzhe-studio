@@ -14,7 +14,7 @@ import imageio_ffmpeg
 import numpy as np
 import soundfile as sf
 
-from speech_engine import MODEL_DIR, STYLE, VOICE, load_tts, synthesize
+from speech_engine import MODEL_DIR, REFERENCE_ID, VOICE, load_tts, synthesize
 from script import parse
 from cards import install_cards, prepare
 
@@ -55,7 +55,7 @@ def read_clip(path):
 
 def speech(cue, cache=CACHE):
     cache.mkdir(parents=True, exist_ok=True)
-    key = [MODEL_DIR.name, VOICE, STYLE, "zh-0.55-v1", cue.text, cue.speed]
+    key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "reference-v1", cue.text, cue.speed]
     path = cache / (sha256(json.dumps(key).encode()).hexdigest() + ".wav")
     if path.exists():
         clip = read_clip(path)
@@ -64,9 +64,7 @@ def speech(cue, cache=CACHE):
         print("Regenerating invalid cache for line", cue.line)
     print("Generate", cue.line, flush=True)
     with staged(path) as temp:
-        model, lock = load_tts()
-        with lock:
-            wav = synthesize(model, cue.text)
+        wav = synthesize(load_tts(), cue.text)
         if cue.speed != 1:
             wav = subprocess.run(
                 [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", "-",
@@ -113,7 +111,7 @@ def timeline(cues, out):
                 if i == len(cues)-1:
                     gap = .6
                 elif cues[i+1].text:
-                    gap = .18
+                    gap = .05 if cues[i+1].continuation else .18
             track.write(np.zeros(round(RATE*gap)))
             events.append(dict(**asdict(cue), start=start/RATE, speech_end=end/RATE,
                                end=track.tell()/RATE))
@@ -139,10 +137,7 @@ def timeline(cues, out):
         e = events[index]
         u = t-e["start"]
         text = e["text"]
-        # Page long subtitles within the measured phrase duration.
-        pages = (len(text)+33)//34
-        page = int(u*pages/max(.001,e["speech_end"]-e["start"]))
-        caption = text[page*34:page*34+34]
+        caption = text if t < e["speech_end"] else ""
         card, start, end = spans[index]
         yield [t, e["emotion"], e["action"], u, e["end"]-t,
                float(level) if caption else 0, caption, card, t-start, end-t]

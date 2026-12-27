@@ -9,12 +9,12 @@ Local Mandarin animation studio for Apple Silicon Macs. Requires uv, Metal, Goog
 ## First setup
 
 Install locked dependencies in the project virtual environment and download
-the CustomVoice weights and speech tokenizer into the project.
+the VoxCPM2 weights into the project.
 
 ```sh
 uv sync --locked
 npm ci --ignore-scripts
-.venv/bin/hf download mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit --revision 41d3337e8b7f2843a75841595fc14e4b9a7a4b96 --local-dir models/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit
+.venv/bin/hf download mlx-community/VoxCPM2-8bit --local-dir models/VoxCPM2-8bit
 ```
 
 ## Run
@@ -35,7 +35,34 @@ sentence and full renders are stored under output/studio. Uploads persist after
 removing them from the uploader. Use a new filename to replace an asset.
 Save the full video before rendering another one. Restart Streamlit after
 changing application code (file watching is disabled).
-The default voice is Serena. No LM Studio or separate API server is required.
+The default is VoxCPM2 with assets/voice-31.wav as the fixed voice reference. No LM Studio or separate API server is required.
+
+## Optional AI drafting
+
+Copy llm.example.json to llm.local.json if missing. The local file is ignored
+by Git. Keep it private. Each entry supplies a label, API base URL (including
+any version prefix), exact model ID and API key. The first entry is the default.
+Both DeepSeek profiles use deepseek-flash. Set the same API key in both entries.
+Quick mode disables thinking by default. Deep mode enables thinking with high effort. HTTPS is required except
+on loopback. Reload the page after editing. Model availability and billing
+depend on the account.
+
+Paste source material into 原始材料 and click 生成口播稿. Only this button
+sends the source and prompt to the selected service. A successful result
+replaces the editable script and is saved locally without confirmation.
+Failures leave the draft intact. Video generation remains manual.
+
+## VoxCPM2 voice experiment
+
+To audition independent voices with MLX Audio:
+
+```sh
+.venv/bin/hf download mlx-community/VoxCPM2-8bit --local-dir models/VoxCPM2-8bit
+uv run --locked python experiments/vox_sample.py
+```
+
+Existing takes under output/voxcpm are skipped. These are voice design samples,
+not fixed speaker IDs.
 
 ## Verify
 
@@ -67,7 +94,7 @@ uv run --locked python -m unittest
 Without a path the renderer uses examples/intro.txt. The CLI writes voice.wav, timeline.json and jingzhe.mp4
 under output/renders/<script-stem> and replaces them on subsequent renders.
 Audio-only runs leave any previous video untouched. Speech is cached in
-output/speech by voice, model name, style, text, speed and generation profile.
+output/speech by voice, model name, reference audio digest, text, speed and generation profile.
 Clear that cache if replacing model weights under the same name.
 
 Write UTF-8 text. Newlines and Chinese sentence endings split phrases.
@@ -79,8 +106,11 @@ Each phrase gets automatic expressions and occasional gestures. Optional tags:
 - [语速:1.2] sets playback tempo (0.5–2) until changed.
 - [重置] restores automatic behavior and normal speed.
 
-Place tags before the affected text. Long subtitles are paged proportionally
-within each clip. The timing file uses seconds.
+Place tags before the affected text. Each screen contains up to one 14-character line.
+Long phrases are split before TTS, preferring punctuation. Every continuation
+retains the original expression, speed and card, but does not replay the gesture.
+Each clip has its own measured duration. Use manual line breaks to improve
+phrasing for unusual names or long English terms. The timing file uses seconds.
 
 ## Knowledge cards
 

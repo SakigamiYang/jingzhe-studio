@@ -8,6 +8,7 @@ import subprocess
 from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
+import writer
 from cards import prepare
 from intro import ROOT, RATE, FPS, render, speech, staged, timeline
 from script import ACTIONS, EMOTIONS, parse
@@ -115,6 +116,40 @@ def make_video(cues, single, identity):
         bar.empty()
 
 
+def writer_panel():
+    try:
+        models = writer.providers()
+    except ValueError as exc:
+        st.warning(str(exc))
+        return
+    with st.container(border=True):
+        if not models:
+            st.info("复制 llm.example.json 为 llm.local.json，填写模型和密钥即可启用。")
+            return
+        with st.form("writer", enter_to_submit=False, border=False):
+            mode_col, model_col = st.columns([2, 1])
+            mode = mode_col.radio("处理方式", ["改写并加标签", "只加标签"], horizontal=True)
+            index = model_col.selectbox("编稿模型", range(len(models)),
+                                        format_func=lambda i: models[i].name, filter_mode=None)
+            provider = models[index]
+            source = st.text_area("原始材料", height=160, key="source_material",
+                                  placeholder="粘贴文章、话题或现成口播稿，然后点击生成。")
+            st.caption("将向所选模型发送原始材料和编稿提示词，可能产生 API 费用。生成成功后直接替换下方口播稿。")
+            submitted = st.form_submit_button("生成口播稿", type="primary")
+        if submitted:
+            try:
+                with st.spinner("正在改写、断句并安排表情和停顿…"):
+                    draft = writer.generate(provider, source, mode)
+                    for cue in parse(draft):
+                        if cue.card and cue.card.kind in ("图片", "代码"):
+                            prepare(cue.card, MEDIA)
+            except ValueError as exc:
+                st.error(str(exc))
+                return
+            state.draft = draft
+            state.pop("pending_index", None)
+
+
 def main():
     st.set_page_config(page_title="惊蛰工作室", layout="wide")
     MEDIA.mkdir(parents=True, exist_ok=True)
@@ -125,6 +160,7 @@ def main():
     load_tts()
     editor, viewer = st.columns([1.7, 1], gap="large")
     with editor:
+        writer_panel()
         st.text_area("口播稿", key="draft", height=216, placeholder="粘贴中文口播稿，换行可分句")
         if not DRAFT.exists() or DRAFT.read_text() != state.draft:
             with staged(DRAFT) as temp:

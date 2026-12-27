@@ -1,4 +1,3 @@
-from threading import Lock
 import unittest
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
@@ -33,7 +32,7 @@ class ScriptTests(unittest.TestCase):
     def test_cache_and_tempo(self):
         buf = BytesIO()
         sf.write(buf, .2*np.sin(np.arange(24000)*.05), 24000, format="WAV")
-        with TemporaryDirectory() as tmp, patch("intro.load_tts", return_value=(None, Lock())), \
+        with TemporaryDirectory() as tmp, patch("intro.load_tts", return_value=None), \
                 patch("intro.synthesize", return_value=buf.getvalue()) as synth:
             a, b, c = parse("你好。[表情:微笑]你好。[语速:1.5]你好。")
             clips = [intro.speech(cue, Path(tmp)) for cue in [a,b,c]]

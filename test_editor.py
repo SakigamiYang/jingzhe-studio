@@ -19,6 +19,7 @@ class EditorTests(unittest.TestCase):
         self.draft.write_text("甲。甲。")
         self.enterContext(patch("intro.ROOT", root))
         self.enterContext(patch("speech_engine.load_tts"))
+        self.enterContext(patch("writer.providers", return_value=[]))
         self.page = AppTest.from_file("app.py").run()
 
     def test_edit_duplicate_and_insert(self):
@@ -32,7 +33,7 @@ class EditorTests(unittest.TestCase):
 
     def test_invalid_script(self):
         self.page.text_area[0].input("甲。\n[动作:错]乙。").run()
-        self.assertIn("第 2 行", self.page.info[0].value)
+        self.assertIn("第 2 行", self.page.info[-1].value)
         self.assertFalse(self.page.button)
 
     def test_upload_and_insert(self):
@@ -97,3 +98,27 @@ class EditorTests(unittest.TestCase):
         page.text_area[0].input("又一次开场。新结尾。").run()
         self.assertEqual(page.text_input[0].value, "又一次开场。")
         self.assertEqual(page.selectbox[0].options[0], "01　又一次开场。")
+
+    def test_writer_direct_submit(self):
+        from writer import Provider
+        page = self.page
+        with patch("writer.providers", return_value=[Provider("Test", "https://example.com", "x", "")]), \
+                patch("writer.generate", return_value="[表情:认真]候选稿。") as generate:
+            page.run()
+            button = next(b for b in page.button if b.label == "生成口播稿")
+            self.assertFalse(button.disabled)
+            page.text_area(key="source_material").input("原文")
+            generate.assert_not_called()
+            button.click().run()
+            self.assertEqual(generate.call_args.args[1], "原文")
+            self.assertEqual(self.draft.read_text(), "[表情:认真]候选稿。")
+            self.assertEqual(page.text_area(key="draft").value, self.draft.read_text())
+            self.assertEqual(len(page.text_area), 2)
+            self.assertEqual(page.text_input[0].value, "候选稿。")
+            page.text_input[0].input("修改后。").run()
+            self.assertEqual(self.draft.read_text(), "[表情:认真]修改后。")
+            generate.assert_called_once()
+            generate.side_effect = ValueError("请求失败")
+            next(b for b in page.button if b.label == "生成口播稿").click().run()
+            self.assertEqual(self.draft.read_text(), "[表情:认真]修改后。")
+            self.assertFalse(page.exception)

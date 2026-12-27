@@ -319,6 +319,8 @@ dependencies = [
     { name = "pillow" },
     { name = "playwright" },
     { name = "pygments" },
+    { name = "requests" },
+    { name = "scipy" },
     { name = "soundfile" },
     { name = "streamlit" },
 ]
@@ -332,6 +334,8 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "playwright", specifier = ">=1.66.1" },
     { name = "pygments", specifier = ">=2.21.1" },
+    { name = "requests", specifier = ">=2.34.2" },
+    { name = "scipy", specifier = ">=1.18.1" },
     { name = "soundfile" },
     { name = "streamlit" },
 ]
