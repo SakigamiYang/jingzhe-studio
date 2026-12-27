@@ -21,9 +21,9 @@ CODE = {"py", "js", "ts", "sql", "json", "sh", "css", "html", "java", "cpp", "rs
 state = st.session_state
 
 
-def edit_sentence(cue, tag=None):
+def edit_sentence(cue, index, tag=None, edit_key=None):
     text = state.draft
-    value = state.edit.strip() if tag is None else tag + cue.text
+    value = state[edit_key].strip() if tag is None else tag + cue.text
     if not value:
         state.notice = "要删除整句，请直接修改上方口播稿。"
         return
@@ -34,6 +34,7 @@ def edit_sentence(cue, tag=None):
         state.notice = str(exc)
         return
     state.draft = updated
+    state.pending_index = index
 
 
 def save_uploads():
@@ -53,7 +54,7 @@ def save_uploads():
                 temp.write_bytes(data)
 
 
-def tag_controls(cue):
+def tag_controls(cue, index):
     left, middle, right = st.columns([1, 1.65, 1], vertical_alignment="bottom")
     kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "公式",
                                       "图片", "代码", "清屏", "重置"], filter_mode=None)
@@ -73,7 +74,7 @@ def tag_controls(cue):
         else:
             value = st.text_input(kind, placeholder=r"6 \div 2 = 3" if kind == "公式" else "关键词").strip()
     tag = f"[{kind}:{value}]" if value else f"[{kind}]"
-    right.button("插入句前", width="stretch", on_click=edit_sentence, args=(cue, tag),
+    right.button("插入句前", width="stretch", on_click=edit_sentence, args=(cue, index, tag),
                  disabled=not value and kind not in ("清屏", "重置"))
 
 
@@ -136,24 +137,22 @@ def main():
             st.info(str(exc))
             return
         sentences = [c for c in cues if c.text]
-        # Streamlit may return the old formatted label when the options change.
-        selected = state.get("selection", 0)
-        if isinstance(selected, str):
-            number, separator, _ = selected.partition("　")
-            selected = int(number) - 1 if separator and number.isdecimal() else 0
-        if not isinstance(selected, int) or not 0 <= selected < len(sentences):
-            selected = 0
-        if state.get("selection", 0) != selected:
-            state.selection = selected
-        index = st.selectbox(f"选择句子 · 共 {len(sentences)} 句", range(len(sentences)),
-                             format_func=lambda i: f"{i+1:02}　{sentences[i].text}", key="selection", filter_mode=None)
+        # Remount both widgets when the draft changes, even for equal-length lists.
+        # Only edits made through the sentence controls retain the selected row.
+        revision = sha256(state.draft.encode()).hexdigest()
+        selection_key = f"selection_{revision}"
+        if "pending_index" in state:
+            state[selection_key] = min(state.pop("pending_index"), len(sentences) - 1)
+        index = st.selectbox(
+            f"选择句子 · 共 {len(sentences)} 句", range(len(sentences)),
+            format_func=lambda i: f"{i+1:02}　{sentences[i].text}",
+            key=selection_key, filter_mode=None,
+        )
         cue = sentences[index]
-        if state.get("editing") != (index, cue.text):
-            state.editing = (index, cue.text)
-            state.edit = cue.text
-        st.text_input("单句修改 · 回车或移开焦点同步到原稿", key="edit",
-                      on_change=edit_sentence, args=(cue,))
-        tag_controls(cue)
+        edit_key = f"edit_{revision}_{index}"
+        st.text_input("单句修改 · 回车或移开焦点同步到原稿", value=cue.text, key=edit_key,
+                      on_change=edit_sentence, args=(cue, index), kwargs={"edit_key": edit_key})
+        tag_controls(cue, index)
         with st.expander("上传素材 · 图片与代码"):
             st.file_uploader("选择文件，上传后在标签类型中选择图片或代码",
                              type=sorted(IMAGES | CODE), accept_multiple_files=True,

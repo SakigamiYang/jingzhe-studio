@@ -80,7 +80,20 @@ class EditorTests(unittest.TestCase):
         page.session_state["selection"] = "02　旧句。"
         page.text_area[0].input("甲。乙。").run()
         self.assertFalse(page.exception)
-        self.assertEqual(page.text_input[0].value, "乙。")
+        self.assertEqual(page.text_input[0].value, "甲。")
         page.text_area[0].input("丙。").run()
         self.assertFalse(page.exception)
         self.assertEqual(page.text_input[0].value, "丙。")
+
+    def test_replace_draft_refreshes_first_sentence(self):
+        page = self.page
+        page.selectbox[0].select(1).run()
+        previous_key = page.selectbox[0].key
+        page.text_area[0].input("新开场。新结尾。").run()
+        self.assertEqual(page.selectbox[0].value, 0)
+        self.assertEqual(page.selectbox[0].options[0], "01　新开场。")
+        self.assertEqual(page.text_input[0].value, "新开场。")
+        self.assertNotEqual(page.selectbox[0].key, previous_key)
+        page.text_area[0].input("又一次开场。新结尾。").run()
+        self.assertEqual(page.text_input[0].value, "又一次开场。")
+        self.assertEqual(page.selectbox[0].options[0], "01　又一次开场。")
