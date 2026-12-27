@@ -370,10 +370,12 @@ def publishing_panel(provider, cues, theme):
                 st.warning(str(exc))
     title = st.text_input("封面与发布标题", key="post_title", max_chars=publishing.TITLE_LIMIT).strip()
     if title:
-        svg = publishing.cover_svg(title, theme)
+        aspect = st.radio("封面比例", list(publishing.COVER_SIZES), horizontal=True, key="cover_aspect")
+        svg = publishing.cover_svg(title, theme, aspect)
+        width, height = publishing.COVER_SIZES[aspect]
         st.image(svg, width="stretch")
-        st.download_button("下载封面 PNG", lambda: publishing.cover_png(svg),
-                           "jingzhe-cover.png", "image/png", on_click="ignore", width="stretch")
+        st.download_button(f"下载封面 PNG · {width} × {height}", lambda: publishing.cover_png(svg),
+                           f"jingzhe-cover-{width}x{height}.png", "image/png", on_click="ignore", width="stretch")
     else:
         st.caption("输入标题即可预览封面。")
     body = st.text_input("发布简介", key="post_body", max_chars=180).strip()

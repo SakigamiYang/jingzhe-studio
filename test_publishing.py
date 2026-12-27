@@ -19,6 +19,24 @@ class PublishingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             publishing.cover_svg("字"*25, "day")
 
+    def test_cover_ratios_preserve_subject(self):
+        for theme in ("day", "night"):
+            original = ElementTree.fromstring(publishing.studio_svg(theme))
+            for ratio, size in publishing.COVER_SIZES.items():
+                root = ElementTree.fromstring(publishing.cover_svg("一只狗的九次进化", theme, ratio))
+                lines = root.findall(".//*[@id='cover']/{*}text")[1:]
+                self.assertEqual(len(lines), 2)
+                self.assertEqual(len({line.attrib["fill"] for line in lines}), 1)
+                self.assertEqual(tuple(int(root.get(k)) for k in ("width", "height")), size)
+                x, y, w, h = map(float, root.get("viewBox").split())
+                self.assertAlmostEqual(x + w/2, 940.5/2)
+                self.assertAlmostEqual(w/h, size[0]/size[1])
+                self.assertEqual((y, h), (0, 1672))
+                for part in ("jingzhe", "microphone", "coffee", "lamp", "paws"):
+                    selector = f".//*[@id='{part}']"
+                    self.assertEqual(ElementTree.tostring(root.find(selector)),
+                                     ElementTree.tostring(original.find(selector)))
+
     @patch("writer.requests.post")
     def test_one_request_for_spoken_text(self, post):
         provider = Provider("Test", "https://example.com", "x", "test", thinking="disabled")

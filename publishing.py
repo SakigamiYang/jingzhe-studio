@@ -1,5 +1,7 @@
 """Generate local cover art and optional publishing copy."""
 from html import escape
+from pathlib import Path
+from xml.etree import ElementTree
 import json
 import re
 from unicodedata import east_asian_width
@@ -11,6 +13,7 @@ from script import Cue
 import writer
 
 TITLE_LIMIT = 24
+COVER_SIZES = {"3:4": (1440, 1920), "4:3": (1920, 1440), "9:16": (1080, 1920)}
 
 
 def default_title(cues: list[Cue]) -> str:
@@ -43,32 +46,48 @@ def title_lines(title: str) -> list[str]:
     return [part.strip() for part in (title[:cut], title[cut:]) if part.strip()]
 
 
-def cover_svg(title: str, theme: str) -> str:
+def cover_svg(title: str, theme: str, aspect: str = "9:16") -> str:
     title = " ".join(title.split())
     if not 1 <= len(title) <= TITLE_LIMIT:
         raise ValueError("封面标题需为 1–24 字")
     lines = title_lines(title)
     width = max(sum(.73 if east_asian_width(c) in "NaH" else 1 for c in line) for line in lines)
-    size = min(130, int(720 / width))
+    extended = aspect != "9:16"
+    size = min(106 if extended and len(lines) > 1 else 130, int(720 / width))
+    top, height = (101, 330) if extended else (128, 438)
+    center = top + height / 2 + 2
     ink = "#322038" if theme == "night" else "#46230f"
-    accent = "#17665f"
     badge = "惊蛰夜话" if theme == "night" else "惊蛰说"
     art = f"""<g id="cover" font-family="PingFang SC,sans-serif" font-weight="800" text-anchor="middle">
-      <rect x="57" y="146" width="826" height="438" rx="60" fill="{ink}"/>
-      <rect x="57" y="128" width="826" height="438" rx="60" fill="#fff9e9" stroke="{ink}" stroke-width="9"/>
-      <rect x="315" y="81" width="310" height="94" rx="47" fill="#ffd45b" stroke="{ink}" stroke-width="8"/>
-      <text x="470" y="146" font-size="49" letter-spacing="5" fill="{ink}">{badge}</text>
-      <path d="M380 520H560" stroke="#f9b548" stroke-width="13"/>"""
+      <rect x="57" y="{top+18}" width="826" height="{height}" rx="60" fill="{ink}"/>
+      <rect x="57" y="{top}" width="826" height="{height}" rx="60" fill="#fff9e9" stroke="{ink}" stroke-width="9"/>
+      <rect x="315" y="{top-47}" width="310" height="94" rx="47" fill="#ffd45b" stroke="{ink}" stroke-width="8"/>
+      <text x="470" y="{top+18}" font-size="49" letter-spacing="5" fill="{ink}">{badge}</text>
+      <path d="M380 {top+height-32}H560" stroke="#f9b548" stroke-width="13"/>"""
     for i, line in enumerate(lines):
-        y = 349 + size * (.36 + (i-(len(lines)-1)/2)*1.24)
-        art += f'<text x="470" y="{y}" font-size="{size}" fill="{accent if i else ink}">{escape(line)}</text>'
-    return studio_svg(theme).replace("</svg>", art + "</g></svg>")
+        y = center + size * (.36 + (i-(len(lines)-1)/2)*1.24)
+        art += f'<text x="470" y="{y}" font-size="{size}" fill="{ink}">{escape(line)}</text>'
+    scene = studio_svg(theme)
+    if extended:
+        w, h = COVER_SIZES[aspect]
+        view_width = 1672 * w / h
+        scene = scene.replace('width="1080" height="1920" viewBox="0 0 940.5 1672"',
+                              f'width="{w}" height="{h}" viewBox="{(940.5-view_width)/2} 0 {view_width} 1672"')
+        sides = (Path(__file__).parent / "assets/cover_sides.svg").read_text()
+        hidden = ".day-view" if theme == "night" else ".night-view"
+        if aspect == "3:4":
+            hidden += ", #wide-details"
+        else:
+            hidden += ", #center-window"
+        scene = scene.replace("<!-- cover-sides -->", f"<style>{hidden} {{display:none}}</style>" + sides)
+    return scene.replace("</svg>", art + "</g></svg>")
 
 
 def cover_png(svg: str) -> bytes:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width": 1080, "height": 1920})
+        dimensions = ElementTree.fromstring(svg).attrib
+        page = browser.new_page(viewport={k: int(dimensions[k]) for k in ("width", "height")})
         page.set_content("<!doctype html><style>body{margin:0}svg{display:block}</style>" + svg)
         page.evaluate("document.fonts.ready")
         return page.screenshot(type="png")

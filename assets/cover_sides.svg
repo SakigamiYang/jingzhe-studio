@@ -1,0 +1,57 @@
+<g id="cover-sides" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="day-sky" x2="0" y2="1">
+   <stop stop-color="#99cfd4"/><stop offset="1" stop-color="#fff3cd"/>
+  </linearGradient>
+  <clipPath id="window-arch">
+   <path d="M1110 1060V576a260 260 0 0 1 520 0v484Z"/>
+  </clipPath>
+ </defs>
+ <g id="extra-books" stroke="#764524" stroke-width="6">
+  <rect x="-104" y="431" width="49" height="153" rx="6" fill="#548781"/>
+  <rect x="-146" y="452" width="42" height="132" rx="5" fill="#e6af58"/>
+  <rect x="-199" y="413" width="53" height="171" rx="6" fill="#b4654d"/>
+  <path d="M-91 455h23m-23 96h23m-117-111h24m-24 13h24m-24 100h24" stroke="#ffdda2"/>
+ </g>
+ <g id="wide-details">
+  <g stroke="#75472d" stroke-width="9">
+   <rect x="-547" y="218" width="301" height="364" rx="10" fill="#c68554"/>
+   <rect x="-526" y="240" width="259" height="320" rx="4" fill="#fff2d6" stroke-width="5"/>
+   <g stroke="none">
+    <path fill="#f3d9b8" d="M-501 266h209v264h-209z"/>
+    <circle cx="-357" cy="340" r="44" fill="#df8452"/>
+    <path fill="#93ad91" d="M-501 402l60-65 149 130v63h-209z"/>
+    <path fill="#477875" d="M-501 487l153-96 56 54v85h-209z"/>
+    <path fill="#295653" d="M-501 463q98 0 209 58v9h-209z"/>
+   </g>
+  </g>
+  <g stroke="#804926" stroke-width="7">
+   <rect x="-427" y="542" width="204" height="40" rx="7" fill="#df9558"/>
+   <rect x="-402" y="503" width="184" height="39" rx="7" fill="#7c9056"/>
+   <path d="M-398 562h155m-139-40h143" stroke="#fff1ce" stroke-width="13"/>
+  </g>
+  <path d="M1088 1090V576a282 282 0 0 1 564 0v514Z" fill="#c38154" stroke="#69432b" stroke-width="9"/>
+  <g clip-path="url(#window-arch)">
+   <rect x="1110" y="316" width="520" height="744" fill="url(#day-sky)"/>
+   <g class="day-view">
+    <circle cx="1282" cy="549" r="65" fill="#fff3bd"/>
+    <path fill="#fffbee" d="M1100 705q12-69 99-55 71-99 137 0 48-5 73 55ZM1360 595q17-40 57-36 62-104 126-17 63-5 78 53Z"/>
+    <path fill="#99b8a5" d="M1090 876q77-86 215-43t330-40v300h-545Z"/>
+    <path fill="#659891" d="M1090 976q249-145 560-71v200h-560Z"/>
+    <path fill="#45837b" d="M1090 938q78-40 305 58l250-51v160h-555Z"/>
+   </g>
+   <g class="night-view">
+    <rect x="1110" y="316" width="520" height="744" fill="url(#sky)"/>
+    <path fill="#ffefc2" d="M1300 465a76 76 0 1 0 57 112 83 83 0 0 1-57-112"/>
+    <use xlink:href="#spark" x="1467" y="454"/><use xlink:href="#spark" x="1195" y="648"/>
+    <use xlink:href="#spark" x="1515" y="656"/><use xlink:href="#spark" x="1350" y="714"/>
+    <path fill="#374069" d="M1090 855h78V730h78v177h180V754h90v110h133v230h-559z"/>
+    <path fill="#222948" d="M1080 790h110v161h94V838h99v122h85V815h74v87h105v185h-567z"/>
+    <path stroke="#fdd88f" stroke-width="13" stroke-linecap="butt" d="M1130 830h22m-22 42h22m150 7h20m15 0h19m-54 42h20m167-61h24m-24 77h24m-24 43h24"/>
+   </g>
+   <path d="M1100 773h540M1394 314v775" stroke="#ae6b49" stroke-width="21"/>
+  </g>
+  <path d="M1110 1060V576a260 260 0 0 1 520 0v484Z" fill="none" stroke="#69432b" stroke-width="7"/>
+  <rect x="1067" y="1062" width="606" height="46" rx="12" fill="#cf8850" stroke="#69432b" stroke-width="9"/>
+ </g>
+</g>

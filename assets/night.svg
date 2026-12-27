@@ -27,7 +27,8 @@
   #coat stop:first-child {stop-color:#f29949}
   #coat stop:last-child {stop-color:#eb8133}
  </style>
- <rect width="941" height="1364" fill="url(#twilight)"/>
+ <rect x="-650" width="2241" height="1364" fill="url(#twilight)"/>
+ <g id="center-window">
  <rect x="231" y="95" width="486" height="520" rx="56" fill="#252039"/>
  <rect x="240" y="101" width="468" height="490" rx="46" fill="url(#sky)" stroke="#b37c66" stroke-width="16"/>
  <path d="M420 172A69 69 0 1 0 490 264A80 80 0 0 1 420 172" fill="#ffedb4"/>
@@ -42,6 +43,7 @@
  <path fill="#1a2442" d="M248 552V488H331V523H393V473H457V491H567V430H634V504H700V560Q700 583 670 583H279Q248 583 248 552"/>
  <path stroke="#ffda91" stroke-width="9" stroke-linecap="butt" d="M267 511h11m12 0h11m-34 25h11m43-106h12m75 71h12m-12 23h12m128-122h12m22 57h12m10 0h11m-33 25h12m60 42h10"/>
  <rect x="201" y="573" width="542" height="33" rx="12" fill="#c38868" stroke="#43293a" stroke-width="7"/>
+ </g>
  <ellipse cx="872" cy="613" rx="376" ry="423" fill="url(#light)"/>
- <path d="M800 565L555 1070H941V565Z" fill="url(#beam)"/>
+ <path d="M800 565L555 1070H1180L941 565Z" fill="url(#beam)"/>
 </g>

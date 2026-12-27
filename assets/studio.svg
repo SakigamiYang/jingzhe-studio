@@ -10,15 +10,16 @@
  <g id="sprig"><path fill="url(#leaf)" d="M0 0Q-28 -48 3 -60Q24 -67 34 -30Q32 -8 0 0"/><path fill="none" stroke="#828832" stroke-width="2" d="M0 0Q11 -21 8 -44"/></g>
 </defs>
 <g id="studio">
- <rect width="941" height="1672" fill="url(#wall)"/>
- <path fill="#fffaf0" opacity=".58" d="M0 816L650 1185V1277L0 909ZM0 957L535 1255V1290L0 990Z"/>
+ <rect x="-650" width="2241" height="1672" fill="url(#wall)"/>
+ <path fill="#fffaf0" opacity=".58" d="M-650 447L0 816L650 1185V1277L0 909L-650 541ZM-650 595L0 957L535 1255V1290L0 990L-650 626Z"/>
  <!-- theme-layer -->
+ <!-- cover-sides -->
  <g id="shelf" stroke="#874e20" stroke-width="5">
-  <rect x="-20" y="602" width="246" height="46" rx="9" stroke="none" fill="#df9430" opacity=".11"/>
+  <rect x="-560" y="602" width="786" height="46" rx="9" stroke="none" fill="#df9430" opacity=".11"/>
   <rect x="157" y="478" width="36" height="111" rx="5" fill="#e58b48"/>
   <rect x="122" y="462" width="37" height="126" rx="5" fill="#a5a55f" stroke="#675026"/>
   <path fill="#fff9dc" d="M-25 503H108Q104 584 75 586H10Q-18 581 -25 503Z"/>
-  <rect x="-30" y="586" width="261" height="37" rx="6" fill="url(#oak)"/>
+  <rect x="-570" y="586" width="801" height="37" rx="6" fill="url(#oak)"/>
  </g>
  <g id="plant">
   <path d="M42 504Q76 432 15 439M46 493Q63 426 92 448M60 490Q0 447 18 510M31 485Q79 474 58 565T43 664T22 764" stroke="#838b39" stroke-width="5" fill="none"/>
@@ -84,9 +85,9 @@
  </g>
 </g>
 <g id="desk">
- <rect y="1364" width="941" height="308" fill="url(#oak)"/>
- <rect y="1450" width="941" height="26" fill="#ae591b" opacity=".22"/>
- <path d="M0 1364H941M0 1450H941" stroke="#79401b" stroke-width="7"/>
+ <rect y="1364" x="-650" width="2241" height="308" fill="url(#oak)"/>
+ <rect y="1450" x="-650" width="2241" height="26" fill="#ae591b" opacity=".22"/>
+ <path d="M-650 1364H1591M-650 1450H1591" stroke="#79401b" stroke-width="7"/>
  <g fill="#a24e0e" opacity=".23">
   <ellipse cx="145" cy="1405" rx="112" ry="12"/><ellipse cx="346" cy="1382" rx="90" ry="11"/>
   <ellipse cx="605" cy="1382" rx="90" ry="11"/><ellipse cx="828" cy="1395" rx="97" ry="11"/>

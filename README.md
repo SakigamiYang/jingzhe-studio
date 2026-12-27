@@ -48,8 +48,10 @@ The default is VoxCPM2 with assets/voice-31.wav as the fixed voice reference. No
 ## Cover and TikTok copy
 
 Under the preview, edit the suggested title (up to 24 characters). The cover
-follows the current theme. 下载封面 PNG renders a 1080 × 1920 image locally in
-Chrome, independently of MP4 generation. No model or image service is needed
+follows the current theme. Choose 封面比例 for 3:4 (1440 × 1920), 4:3
+(1920 × 1440) or 9:16 (1080 × 1920). Wider covers extend the room around
+the centered character. 下载封面 PNG renders the selected image locally in
+Chrome. MP4 output stays at 1080 × 1920. No model or image service is needed
 for the cover.
 
 AI 生成发布文案 sends caption text and character guidance to the selected drafting provider in
