@@ -29,13 +29,29 @@ CODE = {"py", "js", "ts", "sql", "json", "sh", "css", "html", "java", "cpp", "rs
 state = st.session_state
 
 
-def edit_sentence(cue, index, tag=None, edit_key=None):
+def edit_sentence(cue, index, tag=None, edit_key=None, reading_key=None):
     text = state.draft
-    value = state[edit_key].strip() if tag is None else tag + cue.text
-    if not value:
-        state.notice = "要删除整句，请直接修改上方口播稿。"
-        return
-    updated = text[:cue.offset] + value + text[cue.offset+len(cue.text):]
+    start = cue.reading_offset if cue.reading else cue.offset
+    end = cue.offset + len(cue.text)
+    if reading_key:
+        reading = state[reading_key].strip()
+        if any(c in reading for c in "[]\n\r"):
+            state.notice = "读音只填写朗读文字，请勿添加标签。"
+            return
+        value = (f"[读音:{reading}]" if reading else "") + cue.text
+        # Freeze the auto-split boundary so the override covers exactly this screen.
+        if reading and text[end:].lstrip(" \t")[:1] not in ("", "[", "\r", "\n") and cue.text[-1] not in "。！？!?；;":
+            value += "\n"
+    elif tag is not None:
+        value = tag + text[start:end]
+    else:
+        value = state[edit_key].strip()
+        if not value:
+            state.notice = "要删除整句，请直接修改上方口播稿。"
+            return
+        if cue.reading and value == cue.text:
+            return
+    updated = text[:start] + value + text[end:]
     try:
         parse(updated)
     except ValueError as exc:
@@ -177,11 +193,14 @@ def writer_panel():
         if not models:
             st.info("复制 llm.example.json 为 llm.local.json，填写模型和密钥即可启用。")
             return
-        mode_col, duration_col, model_col = st.columns([2, 1, 1.4])
+        mode_col, duration_col = st.columns([2, 1])
         mode = mode_col.radio("处理方式", ["改写并加标签", "只加标签"], horizontal=True)
         target = duration_col.selectbox("目标时长", [0, 30, 60, 90, 120, 180, 300],
             format_func=lambda n: f"{n} 秒" if n else "不限", filter_mode=None,
             disabled=mode == "只加标签")
+        style_col, model_col = st.columns(2)
+        style = style_col.selectbox("编稿风格", list(writer.STYLES), filter_mode=None,
+                                    disabled=mode == "只加标签")
         index = model_col.selectbox("编稿模型", range(len(models)),
                                     format_func=lambda i: models[i].name, filter_mode=None)
         provider = models[index]
@@ -195,7 +214,7 @@ def writer_panel():
             try:
                 with st.spinner("正在改写、断句并安排表情和停顿…"):
                     notices = []
-                    draft = writer.generate(provider, source, mode, notices=notices,
+                    draft = writer.generate(provider, source, mode, notices=notices, style=style,
                                             target=target if mode == "改写并加标签" else 0)
                     for cue in parse(draft):
                         if cue.card and cue.card.kind in ("图片", "代码"):
@@ -215,7 +234,7 @@ def writer_panel():
 def rewrite_panel(provider, sentences, index, edit_key):
     cue = sentences[index]
     with st.expander("AI 改写本句"):
-        st.caption("只向所选模型发送本句、前后各一句正文及改写要求，可能产生 API 费用。")
+        st.caption("向所选模型发送本句、前后各一句正文、人设和改写要求，可能产生 API 费用。")
         instruction = st.selectbox("改写方向", ["更口语", "更简短", "更严谨", "一本正经地搞笑"],
                                    filter_mode=None)
         identity = (edit_key, instruction, provider.name)
@@ -239,14 +258,14 @@ def voice_controls(cues, index):
     keys = {}
     for cue in cues:
         if cue.text:
-            pair = (cue.text, cue.speed)
+            pair = (cue.text, cue.reading, cue.speed)
             counts[pair] = counts.get(pair, 0) + 1
             keys[cue.offset] = (*pair, counts[pair])
     takes = state.setdefault("takes", {})
     cue = [c for c in cues if c.text][index]
     key = keys[cue.offset]
     history = takes.get(key, [""])
-    words = spoken(cue.text)
+    words = cue.reading or spoken(cue.text)
     if words != cue.text:
         st.caption(f"实际朗读 · {words}")
     a, b, c = st.columns(3)
@@ -257,7 +276,7 @@ def voice_controls(cues, index):
         history = history + [uuid4().hex]
     elif undo:
         history = history[:-1]
-    audio_key = (VOICE, cue.text, cue.speed)
+    audio_key = (VOICE, words, cue.speed)
     if listen or retry or undo:
         with st.spinner("正在配音…"):
             wav = BytesIO()
@@ -284,7 +303,7 @@ def publishing_panel(provider, cues, theme):
     st.divider()
     st.markdown("**封面与发布文案**")
     if provider:
-        st.caption(f"仅发送口播正文至 {provider.name}，可能产生 API 费用。成功后替换下方标题、简介和话题。")
+        st.caption(f"发送口播正文和人设提示词至 {provider.name}，可能产生 API 费用。成功后替换下方标题、简介和话题。")
         if st.button("AI 生成发布文案", width="stretch"):
             try:
                 with st.spinner("正在生成标题、简介和话题…"):
@@ -369,6 +388,11 @@ def main():
         st.text_input("单句修改 · 回车或移开焦点同步到原稿", value=cue.text, key=edit_key,
                       on_change=edit_sentence, args=(cue, index), kwargs={"edit_key": edit_key})
         tag_controls(cue, index)
+        reading_key = f"reading_{revision}_{index}"
+        st.text_input("本句配音 · 留空自动读，修改字幕后恢复自动",
+                      value=cue.reading, placeholder=spoken(cue.text), max_chars=48,
+                      key=reading_key, on_change=edit_sentence, args=(cue, index),
+                      kwargs={"reading_key": reading_key})
         if provider:
             rewrite_panel(provider, sentences, index, edit_key)
         with st.expander("上传素材 · 图片与代码"):

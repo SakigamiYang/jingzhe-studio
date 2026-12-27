@@ -32,6 +32,7 @@ def percentage(match: re.Match) -> str:
 
 
 def spoken(text: str) -> str:
+    text = re.sub(r"(?<![a-zA-Z0-9_])Jingzhe(?![a-zA-Z0-9_])", "惊蛰", text, flags=re.I)
     text = re.sub(r"(?<=[%％]) *[-–—~～] *(?=[0-9]+(?:\.[0-9]+)?[%％])", "到", text)
     text = PERCENT.sub(percentage, text)
     return re.sub(r"(?<![0-9.])[12][0-9]{3}(?=年)", lambda m: m[0].translate(TRANSLATION), text)
@@ -45,7 +46,7 @@ def review(cues, target=0):
         if not cue.text:
             seconds += cue.pause
             continue
-        words = spoken(cue.text)
+        words = cue.reading or spoken(cue.text)
         seconds += len(re.findall(r"\w", words)) / (4 * cue.speed)
         if i == len(cues)-1:
             seconds += .6

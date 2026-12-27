@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 import charts
-from subtitles import split_clips
+from subtitles import LIMIT, split_clips
 
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
 ACTIONS = "点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵".split()
@@ -48,6 +48,8 @@ class Cue:
     offset: int = 0
     continuation: bool = False
     take: str = ""
+    reading: str = ""
+    reading_offset: int = -1
 
 
 def automatic(text):
@@ -73,10 +75,14 @@ def parse(source):
     count = 0
     cursor = 0
     for line, raw in enumerate(source.splitlines(keepends=True), 1):
+        reading = ""
+        reading_offset = -1
         for token in re.findall(r"\[(?:[^\[\]]|\[[^\[\]]*\])*\]|[\[\]]|[^\[\]]+", raw):
             pos = cursor
             cursor += len(token)
             if token.startswith(("[", "]")):
+                if reading:
+                    raise ValueError(f"第 {line} 行：读音标签必须紧贴字幕，其他标签放在它前面")
                 tag, _, value = re.sub("[：:]", ":", token[1:-1], count=1).partition(":")
                 value = value.strip()
                 if tag in {"图片", "公式", "关键词", "代码"} and value:
@@ -87,6 +93,11 @@ def parse(source):
                     except ValueError as exc:
                         raise ValueError(f"第 {line} 行：{exc}") from exc
                     card = Card(tag, value, line)
+                elif tag == "读音":
+                    if (not re.search(r"\w", value) or len(value) > 48
+                            or "[" in value or "]" in value):
+                        raise ValueError(f"第 {line} 行：读音需为 1–48 字的纯文本")
+                    reading, reading_offset = value, pos
                 elif tag == "推导":
                     steps = value.split("=>")
                     if not 2 <= len(steps) <= 3 or not all(step.strip() for step in steps):
@@ -118,6 +129,8 @@ def parse(source):
                 text = sentence.strip()
                 if not text:
                     continue
+                if reading and len(text) > LIMIT:
+                    raise ValueError(f"第 {line} 行：自定义读音只用于一屏，请把字幕分到 {LIMIT} 字以内")
                 mood, move = automatic(text)
                 if count-last_auto < 2 or emotion:
                     move = ""
@@ -126,9 +139,13 @@ def parse(source):
                 for delta, part in split_clips(text):
                     cues.append(Cue(part, emotion or mood, "" if delta else action or move,
                                     speed, line, card=card, offset=offset+delta,
-                                    continuation=bool(delta)))
+                                    continuation=bool(delta), reading=reading,
+                                    reading_offset=reading_offset))
+                reading, reading_offset = "", -1
                 count += 1
                 action = ""
+        if reading:
+            raise ValueError(f"第 {line} 行：读音后缺少同一行的字幕")
     if action:
         raise ValueError(f"第 {line} 行：动作后缺少口播内容")
     if not count:

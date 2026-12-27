@@ -25,7 +25,7 @@ class WriterTests(unittest.TestCase):
         for name in (*ACTIONS, *EMOTIONS):
             self.assertIn(name, prompt)
         for tag in (*CARD_FIELDS, *KINDS, "图片", "代码", "公式", "推导", "关键词",
-                    "动作", "表情", "语速", "停顿"):
+                    "动作", "表情", "语速", "停顿", "读音"):
             self.assertIn(f"[{tag}:", prompt)
         for tag in ("[清屏]", "[重置]"):
             self.assertIn(tag, prompt)

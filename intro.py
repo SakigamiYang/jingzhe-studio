@@ -56,7 +56,7 @@ def read_clip(path):
 
 def speech(cue, cache=CACHE):
     cache.mkdir(parents=True, exist_ok=True)
-    words = spoken(cue.text)
+    words = cue.reading or spoken(cue.text)
     key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "reference-v1", words, cue.speed]
     if cue.take:
         key.append(cue.take)

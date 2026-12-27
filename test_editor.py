@@ -263,3 +263,30 @@ class EditorTests(unittest.TestCase):
             page.text_area(key="draft").input("新稿。").run()
             self.assertEqual(page.text_input(key="post_body").value, "")
             self.assertFalse(page.exception)
+
+    def test_reading_does_not_change_subtitle(self):
+        page = self.page
+        def reading():
+            return next(t for t in page.text_input if t.label.startswith("本句配音"))
+        page.selectbox[0].select(1).run()
+        reading().input("乙。").run()
+        self.assertEqual(self.draft.read_text(), "甲。[读音:乙。]甲。")
+        page.button[0].click().run()
+        self.assertEqual(self.draft.read_text(), "甲。[表情:默认][读音:乙。]甲。")
+        reading().input("").run()
+        self.assertEqual(self.draft.read_text(), "甲。[表情:默认]甲。")
+        reading().input("乙。").run()
+        page.text_input[0].input("新字幕。").run()
+        self.assertEqual(self.draft.read_text(), "甲。[表情:默认]新字幕。")
+        self.assertFalse(page.exception)
+
+    def test_reading_auto_split(self):
+        from script import parse
+        page = self.page
+        raw = "很长的一句话需要自动分成不同的字幕才能放得下。"
+        page.text_area(key="draft").input(raw).run()
+        next(t for t in page.text_input if t.label.startswith("本句配音")).input("测试").run()
+        cues = parse(self.draft.read_text())
+        self.assertEqual(cues[0].reading, "测试")
+        self.assertEqual("".join(c.text for c in cues), raw)
+        self.assertFalse(cues[1].reading)

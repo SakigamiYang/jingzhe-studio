@@ -52,7 +52,7 @@ follows the current theme. 下载封面 PNG renders a 1080 × 1920 image locally
 Chrome, independently of MP4 generation. No model or image service is needed
 for the cover.
 
-AI 生成发布文案 sends the spoken lines to the selected drafting provider in
+AI 生成发布文案 sends caption text and character guidance to the selected drafting provider in
 one request. It replaces the title, description and hashtags on success.
 You can also fill them in manually. Copy the combined text from the code
 block before changing the script or closing the session. Changes to speech
@@ -88,10 +88,22 @@ Failures leave the draft intact. Video generation remains manual.
 The target duration applies to rewriting only. Runtime estimates assume four
 characters per second and include pauses and speed changes. Local checks flag
 repetitions, unresolved text and timing deviations. Verify facts manually.
-The prompt handles spoken forms during rewriting. For literal scripts, common
-percentages and four-digit years are normalized for speech only.
+Choose 编稿风格 for full rewrites. The selected style is independent of the model.
+Edit [the character profile](prompts/惊蛰人设.md) to change the voice of full
+rewrites, sentence rewrites and publishing copy. Those requests include the
+profile text, so keep private details out. Tag-only mode skips the profile
+and style. No automatic learning or extra API request is involved.
 
-AI 改写本句 sends the selected line, one neighboring line on each side and
+Select a sentence and fill in 本句配音 with the complete spoken line, up to 48
+characters. Clear it to restore automatic speech. The equivalent syntax is
+`[读音:惊蛰 Studio]Jingzhe Studio`. Place it last among tags, immediately
+before one caption of at most 14 characters on the same line. It applies once.
+Changing the caption in the single-line editor clears the override. When
+editing the raw script, update both together. Percentages, four-digit years
+and Jingzhe have automatic spoken forms when no override is given.
+See [pronunciation examples](examples/pronunciation.txt).
+
+AI 改写本句 sends the character profile, the selected line, one neighboring line on each side and
 the rewrite instructions to the selected service on request. Click 采用这句
 to apply a suggestion. Existing tags stay in place.
 
