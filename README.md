@@ -112,6 +112,28 @@ back through takes. Preview and export use the active take. Selections last
 for the Streamlit session and reset on successful full AI drafting. Identical
 lines at the same speed are tracked by occurrence, so check them after reordering.
 
+## Optional research
+
+Select an official DeepSeek profile and 改写并加标签. Enable 联网研究与事实核查
+before clicking 生成口播稿. The toggle is off by default. Each run uses up to
+three chat calls (query planning, drafting and claim review), two
+[Search](https://api-docs.deepseek.com/guides/search/) calls and three
+[Fetch](https://api-docs.deepseek.com/guides/fetch/) calls. These can incur
+separate charges. The selected key is used only with the official API.
+Input, search queries and retrieved passages are sent to DeepSeek.
+
+The app requests English results and reads up to 9,000 characters per page.
+It only displays a supported or conflicting finding if the evidence excerpt
+matches the retrieved text. This is a partial model review, not proof.
+Check the cited passage, author, date and context before publishing.
+
+Research-only source IDs expand to short source cards. Use 插入研究来源
+to place a card manually. Copy the full list under 完整研究资料. It includes
+all retrieved pages used for research, including those without a card.
+The current report in `output/studio/research.json` contains queries, source
+metadata, evidence and request counts. Edits mark the report stale. Another
+successful generation replaces or clears it. Remove it under 检查证据与原文.
+
 ## VoxCPM2 voice experiment
 
 To audition independent voices with MLX Audio:
@@ -216,13 +238,13 @@ Audio analysis uses blocks of 256 frames; only the envelope and animation
 instructions scale with duration during timeline assembly.
 
 See [card examples](examples/knowledge.txt). Separate fields with ASCII pipes.
-AI drafting checks each quotation and source field for exact inclusion in the
+Ordinary AI drafting checks each quotation and source field for exact inclusion in the
 input. Check attribution and factual accuracy yourself. Manual cards are
 validated for structure and length only.
 
 Paste a topic or plain prose without card markup. The model can infer comparisons
 and lists. Include verbatim excerpts and bibliographic details in the input if
-needed. No external sources are fetched. Common separator errors are normalized.
+needed. External sources are fetched only in research mode. Common separator errors are normalized.
 Malformed structured cards and unmatched citations are skipped with a warning
 in the editor. Check spoken claims separately.
 

@@ -45,6 +45,7 @@ def syntax_help():
         with cards:
             st.markdown("同一时间显示一张，跨句和停顿保留，直到换卡、清屏或重置。用半角竖线分隔字段。")
             st.markdown("**关键词**　`[关键词:主动回忆]`")
+            st.caption("联网研究自动将来源编号转换为短卡，完整题名和链接在发布区。可点「插入研究来源」添加同一张卡。手写仍使用下方普通来源格式。")
             for kind, (required, specs) in CARD_FIELDS.items():
                 limits = "、".join(f"{label} ≤ {size} 字" + ("（选填）" if i >= required else "")
                                   for i, (label, size) in enumerate(specs))

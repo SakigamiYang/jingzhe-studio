@@ -290,3 +290,50 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(cues[0].reading, "测试")
         self.assertEqual("".join(c.text for c in cues), raw)
         self.assertFalse(cues[1].reading)
+
+    def test_research_ui_and_recovery(self):
+        from test_research import MODEL, TITLE, URL, PAGE, QUOTE, chat, reply
+        import json
+        page = self.page
+        def generate():
+            next(b for b in page.button if b.label == "生成口播稿").click().run()
+            self.assertFalse(page.exception)
+
+        with patch("writer.providers", return_value=[MODEL]), patch("requests.post") as post:
+            page.run()
+            self.assertFalse(page.toggle[0].value)
+            page.toggle[0].set_value(True).run()
+            post.assert_not_called()
+            page.text_area(key="source_material").input("记忆")
+            post.side_effect = [
+                chat('{"queries":["memory"]}'), reply({"results": [{"url": URL}]}), reply(PAGE),
+                chat("[来源:01]测试。[清屏]下一句。"),
+                chat(json.dumps(dict(checks=[dict(line=1, source=1, status="支持", quote=QUOTE)])))]
+            generate()
+            self.assertIn(TITLE, page.code[-1].value)
+            self.assertEqual(self.draft.read_text(), "[来源:参考文献 01|example.org]测试。[清屏]下一句。")
+            self.assertEqual(post.call_count, 5)
+            page = AppTest.from_file("app.py").run()
+            self.assertFalse(page.exception)
+            self.assertIn(TITLE, page.code[-1].value)
+            self.assertEqual(post.call_count, 5)
+            next(s for s in page.selectbox if s.label.startswith("选择句子")).select(1).run()
+            next(b for b in page.button if b.label == "插入文献 01").click().run()
+            self.assertEqual(self.draft.read_text().count("[来源:"), 2)
+            page.text_area(key="draft").input("改动后。").run()
+            page = AppTest.from_file("app.py").run()
+            self.assertIn(TITLE, page.code[-1].value)
+            self.assertTrue(any("已修改" in warning.value for warning in page.warning))
+            page.toggle[0].set_value(True).run()
+            page.text_area(key="source_material").input("新内容")
+            post.side_effect = [chat('{"queries":["no results"]}'), reply({"results": []})]
+            generate()
+            self.assertTrue(page.error)
+            self.assertEqual(self.draft.read_text(), "改动后。")
+            self.assertIn(TITLE, page.code[-1].value)
+            page.toggle[0].set_value(False).run()
+            post.side_effect = [chat("普通稿。")]
+            generate()
+            self.assertEqual(self.draft.read_text(), "普通稿。")
+            self.assertFalse(page.session_state["report"])
+            self.assertFalse((self.draft.parent/"research.json").exists())

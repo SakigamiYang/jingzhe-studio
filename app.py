@@ -6,12 +6,14 @@ from io import BytesIO
 import soundfile as sf
 from pathlib import Path
 import subprocess
+import json
 
 from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
 import charts
 import publishing
+import research
 import writer
 from authoring import review, spoken
 from cards import prepare
@@ -23,6 +25,7 @@ from syntax_help import syntax_help
 WORK = ROOT / "output/studio"
 MEDIA = WORK / "media"
 DRAFT = WORK / "draft.txt"
+REPORT = WORK / "research.json"
 THEME = WORK / "theme.txt"
 IMAGES = {"png", "jpg", "jpeg", "webp"}
 CODE = {"py", "js", "ts", "sql", "json", "sh", "css", "html", "java", "cpp", "rs", "go"}
@@ -183,6 +186,41 @@ def make_video(cues, single, identity):
         bar.empty()
 
 
+def save_report(report, draft):
+    report["draft_hash"] = sha256(draft.encode()).hexdigest()
+    with staged(REPORT) as temp:
+        temp.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+def research_summary(report, updated):
+    st.caption(report["usage"])
+    if updated:
+        st.warning("口播稿已修改。下方核查只对应生成时的原句，请重新核对。")
+    for notice in report["notices"]:
+        st.warning(notice)
+    checks = report["checks"]
+    st.caption(" · ".join(f"{name} {sum(c['status'] == name for c in checks)}"
+                          for name in ("支持", "冲突", "证据不足")))
+    with st.expander("检查证据与原文"):
+        st.caption("仅核查部分关键说法。引文已匹配网页正文，支持程度由模型判断，请核对上下文。")
+        st.caption("网页正文最多取前 9,000 个字符。若已换稿，可移除本次核查和书目，不影响口播稿。")
+        if st.button("移除本次核查与书目"):
+            REPORT.unlink(missing_ok=True)
+            state.report = None
+            st.rerun()
+        st.text("检索词 · " + " / ".join(report["queries"]))
+        for check in checks:
+            sid = check["source"]
+            label = f" · 文献 {sid:02}" if sid else ""
+            st.text(f"第 {check['line']} 句 · {check['status']}{label}　{check['text']}")
+            st.text(check["note"])
+            if sid:
+                st.text(check["quote"])
+        for page in report["pages"]:
+            st.text(f'{page["id"]:02}　{page["title"]}')
+            st.link_button(f'查看原文 {page["id"]:02}', page["url"])
+
+
 def writer_panel():
     try:
         models = writer.providers()
@@ -204,24 +242,44 @@ def writer_panel():
         index = model_col.selectbox("编稿模型", range(len(models)),
                                     format_func=lambda i: models[i].name, filter_mode=None)
         provider = models[index]
+        enabled = research.available(provider) and mode == "改写并加标签"
+        online = st.toggle("联网研究与事实核查", value=False, disabled=not enabled,
+                           help="仅适用于 DeepSeek 官方接口的改写模式。") and enabled
+        if online:
+            st.caption("请求会发送材料、检索词和网页正文。最多 3 次模型调用、2 次搜索、3 次网页读取，分别计费。仅点击生成时执行。")
         with st.form("writer", enter_to_submit=False, border=False):
             source = st.text_area("原始材料", height=160, key="source_material",
                                   placeholder="例如：为什么人会拖延？用生活中的例子讲清楚。也可以直接粘贴文章或口播稿。")
-            st.caption("自动提炼对比和列表，无需手写标签。需要引用或来源时，把原话和出处一起粘贴进来即可。")
+            if not online:
+                st.caption("自动提炼对比和列表，无需手写标签。需要引用或来源时，把原话和出处一起粘贴进来即可。")
             st.caption("将向所选模型发送原始材料和编稿提示词，可能产生 API 费用。生成成功后直接替换下方口播稿。")
             submitted = st.form_submit_button("生成口播稿", type="primary")
         if submitted:
+            usage = research.Usage()
+            status = st.empty()
             try:
-                with st.spinner("正在改写、断句并安排表情和停顿…"):
-                    notices = []
+                notices = []
+                if online:
+                    draft, report = research.generate(provider, source, target, style, usage, status.info)
+                    report["revision"] = sha256(draft.encode()).hexdigest()
+                    save_report(report, draft)
+                else:
+                    status.info("正在改写、断句并安排表情和停顿…")
                     draft = writer.generate(provider, source, mode, notices=notices, style=style,
                                             target=target if mode == "改写并加标签" else 0)
                     for cue in parse(draft):
                         if cue.card and cue.card.kind in ("图片", "代码"):
                             prepare(cue.card, MEDIA)
+                    report = None
+                    REPORT.unlink(missing_ok=True)
             except ValueError as exc:
                 st.error(str(exc))
+                if online:
+                    st.caption(usage.summary())
                 return provider
+            finally:
+                status.empty()
+            state.report = report
             for notice in notices:
                 st.warning(notice)
             state.draft = draft
@@ -331,6 +389,15 @@ def main():
     MEDIA.mkdir(parents=True, exist_ok=True)
     if "draft" not in state:
         state.draft = (DRAFT if DRAFT.exists() else ROOT/"examples/zero_cards.txt").read_text()
+    if "report" not in state:
+        state.report = None
+        if REPORT.exists():
+            try:
+                saved_report = json.loads(REPORT.read_text())
+                if isinstance(saved_report, dict) and saved_report.get("draft_hash") == sha256(state.draft.encode()).hexdigest():
+                    state.report = saved_report
+            except (OSError, ValueError):
+                st.warning("无法读取核查记录，仍可编辑口播稿。")
     st.title("惊蛰工作室")
     st.caption(f"{VOICE}  ·  中文口播　 /　9:16 竖屏　 /　草稿自动保存到本机")
     load_tts()
@@ -358,6 +425,8 @@ def main():
         if not DRAFT.exists() or DRAFT.read_text() != state.draft:
             with staged(DRAFT) as temp:
                 temp.write_text(state.draft)
+            if state.report and state.report["draft_hash"] != sha256(state.draft.encode()).hexdigest():
+                save_report(state.report, state.draft)
         if "notice" in state:
             st.warning(state.pop("notice"))
         try:
@@ -375,6 +444,9 @@ def main():
         # Remount both widgets when the draft changes, even for equal-length lists.
         # Only edits made through the sentence controls retain the selected row.
         revision = sha256(state.draft.encode()).hexdigest()
+        report = state.report
+        if report:
+            research_summary(report, report["revision"] != revision)
         selection_key = f"selection_{revision}"
         if "pending_index" in state:
             state[selection_key] = min(state.pop("pending_index"), len(sentences) - 1)
@@ -388,6 +460,15 @@ def main():
         st.text_input("单句修改 · 回车或移开焦点同步到原稿", value=cue.text, key=edit_key,
                       on_change=edit_sentence, args=(cue, index), kwargs={"edit_key": edit_key})
         tag_controls(cue, index)
+        if report:
+            with st.expander("插入研究来源"):
+                for page in report["pages"]:
+                    st.text(page["title"])
+                    if cue.card and cue.card.kind == "来源" and cue.card.value == page["card"]:
+                        st.caption("本句正在展示这张来源卡")
+                        continue
+                    st.button(f'插入文献 {page["id"]:02}', on_click=edit_sentence,
+                              args=(cue, index, f'[来源:{page["card"]}]'))
         reading_key = f"reading_{revision}_{index}"
         st.text_input("本句配音 · 留空自动读，修改字幕后恢复自动",
                       value=cue.reading, placeholder=spoken(cue.text), max_chars=48,
@@ -429,6 +510,11 @@ def main():
                 st.download_button("下载 MP4 · 1080 × 1920", file, "jingzhe.mp4",
                                    "video/mp4", width="stretch", on_click="ignore")
         publishing_panel(provider, cues, theme)
+        if report:
+            st.markdown("**完整研究资料 · 可复制**")
+            if report["revision"] != revision:
+                st.caption("以下资料来自修改前的稿件。")
+            st.code(research.references(report["pages"]), language=None, wrap_lines=True)
 
 
 if __name__ == "__main__":
