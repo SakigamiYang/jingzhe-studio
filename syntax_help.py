@@ -44,6 +44,7 @@ def syntax_help():
 **停顿**　`[停顿:0.5]` 支持 0–60 秒。放在上一句之后、新卡片之前，避免提前显示答案。""")
         with cards:
             st.markdown("同一时间显示一张，跨句和停顿保留，直到换卡、清屏或重置。用半角竖线分隔字段。")
+            st.caption("列表每项一句，对比左右各一句，卡片自动逐项出现。句数不一致时快速展开。停顿与自动拆分的续句不计步。")
             st.markdown("**关键词**　`[关键词:主动回忆]`")
             st.caption("联网研究自动将来源编号转换为短卡，完整题名和链接在发布区。可点「插入研究来源」添加同一张卡。手写仍使用下方普通来源格式。")
             for kind, (required, specs) in CARD_FIELDS.items():
@@ -51,9 +52,9 @@ def syntax_help():
                                   for i, (label, size) in enumerate(specs))
                 st.markdown(f"**{kind}**　`{EXAMPLES[kind]}`")
                 st.caption(limits)
-            st.markdown("**本地素材**　先上传，再写 `[图片:示意图.png]` 或 `[代码:demo.py]`。代码限 1–9 行。")
+            st.markdown("**本地素材**　先上传，再写 `[图片:示意图.png]` 或 `[代码:demo.py]`。代码限 1–9 行。两行以上非空代码按每行一句讲解，数量匹配时逐行高亮。")
         with math:
-            st.markdown(r"""**单个公式**　使用 KaTeX，不加美元符号，反斜杠只写一次。
+            st.markdown(r"""**单个公式**　使用 KaTeX，不加美元符号，反斜杠只写一次。简单等式右侧自动突出，两句讲解时随第二句高亮。
 
 `[公式:\frac{1}{2}+\frac{1}{2}=1]`
 
@@ -63,7 +64,7 @@ def syntax_help():
 再同时除以二。
 [清屏]答案是三。""", language=None, wrap_lines=True)
         with charts:
-            st.markdown("""选择「标签类型 → 图表」，粘贴两列数据并预览。也可以直接写标签。
+            st.markdown("""选择「标签类型 → 图表」，粘贴两列数据并预览。视频中柱子从零生长，折线逐段绘制。每个数据点一句，句数不一致时快速展开。也可以直接写标签。
 
 **格式**　图名后依次填写标题、单位、类别和数值。没有单位也要保留两根竖线。""")
             st.code("""[柱状图:阅读时间|分钟|周一:10|周二:15|周三:20]

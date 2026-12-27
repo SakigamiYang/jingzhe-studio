@@ -58,3 +58,22 @@ class CardTests(unittest.TestCase):
                       "来源:甲|乙|丙", "引用:" + "字"*49, "列表:一|二|三|四|五"]:
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "第 2 行"):
                 parse(f"甲。\n[{value}]乙。")
+
+    def test_motion_spans(self):
+        for tag in ("列表:甲|乙", "对比:甲|先|乙|后", "代码:average.py", "公式:1+1=2",
+                    "柱状图:变化||甲:-1|乙:2", "折线图:变化||甲:-1|乙:2"):
+            with self.subTest(tag=tag), TemporaryDirectory() as tmp, \
+                    patch("intro.speech", return_value=np.ones(24000)):
+                cues = parse(f"[{tag}]第一句。[停顿:0.5]第二句。[清屏]下一段。")
+                frames = list(timeline(cues, Path(tmp)))
+                self.assertEqual(frames[0][10], [0, 1.5])
+                self.assertEqual(frames[36][10], [0, 1.5])
+                self.assertEqual(frames[-1][10], [])
+
+    def test_continuation_does_not_advance(self):
+        cues = parse("[列表:甲|乙]这是一句很长很长的口播内容一定会被自动分成多屏。第二句。")
+        self.assertTrue(cues[1].continuation)
+        with TemporaryDirectory() as tmp, patch("intro.speech", return_value=np.ones(24000)):
+            frames = list(timeline(cues, Path(tmp)))
+        self.assertEqual(len(frames[0][10]), 2)
+        self.assertGreater(frames[0][10][1], 2)

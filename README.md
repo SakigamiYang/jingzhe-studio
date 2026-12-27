@@ -171,6 +171,7 @@ Install Google Chrome and run from the project root:
 uv run --locked python intro.py examples/zero.txt
 uv run --locked python intro.py examples/zero.txt --audio-only
 uv run --locked python -m unittest
+uv run --locked python card_smoke_test.py
 ```
 
 Without a path the renderer uses examples/intro.txt. The CLI writes voice.wav, timeline.json and jingzhe.mp4
@@ -266,3 +267,21 @@ previous steps. Use one spoken sentence per step, followed by `[清屏]` or a
 different card. Automatic subtitle continuations and pauses do not advance
 the step. If sentence and step counts differ, the steps use equal time slots.
 The renderer displays the supplied math without checking its correctness.
+
+
+## Animated cards
+
+[Example script](examples/dynamic.txt) uses [average.py](examples/average.py)
+as a display-only asset. Upload that file first in Streamlit or run
+`uv run --locked python intro.py examples/dynamic.txt` from the repository root.
+
+Use one spoken sentence per list item, comparison column or chart value.
+The card stays in place until the next card or `[清屏]`. Pauses and automatic
+subtitle continuations do not advance it. If counts differ, the card unfolds
+quickly. Single-sentence preview uses only the selected audio, so check the
+full video for multi-sentence timing.
+
+Code cards highlight nonblank lines when two or more match the sentence
+count. Simple equations emphasize the right-hand side of the final top-level
+equals sign, timed to sentence two when there are two sentences. Derivation
+cards retain their existing timing. All motion is automatic.

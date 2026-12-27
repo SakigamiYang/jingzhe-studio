@@ -133,7 +133,8 @@ def timeline(cues, out):
             spans.append(spans[-1])
         else:
             spans.append([key, event["start"], event["end"], []])
-        if cue.card and cue.card.kind == "推导" and cue.text and not cue.continuation:
+        if (cue.card and cue.card.kind in {"推导", "列表", "对比", "柱状图", "折线图", "代码", "公式"}
+                and cue.text and not cue.continuation):
             spans[-1][3].append(event["start"] - spans[-1][1])
     index = 0
     for frame, level in enumerate(levels):

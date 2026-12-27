@@ -60,5 +60,6 @@ def install_cards(page, cards):
             return "url(data:font/woff2;base64," + base64.b64encode(data).decode() + ")"
         page.add_style_tag(content=re.sub(r"url\((fonts/[^)]+\.woff2)\)", embed, css))
     page.add_style_tag(path=str(ROOT / "assets/cards.css"))
+    page.add_script_tag(path=str(ROOT / "assets/card_motion.js"))
     page.add_script_tag(path=str(ROOT / "assets/cards.js"))
     page.evaluate("prepareCards", [[c.kind, data, c.line] for c, data in cards.items()])

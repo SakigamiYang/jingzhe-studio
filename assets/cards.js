@@ -38,6 +38,7 @@ window.prepareCards = async entries => {
     try {
       if (Array.isArray(value)) {
         structuredCard(body, kind, value);
+        if (kind === "对比" || kind === "列表") panel.reveal = textMotion(body, kind);
       } else if (kind === "推导") {
         body.className = "derivation";
         const steps = value.split("=>").map(tex => {
@@ -59,7 +60,10 @@ window.prepareCards = async entries => {
         };
       } else if (kind === "公式") {
         katex.render(value, body, {displayMode:true, trust:false, maxSize:10, maxExpand:500});
-      } else if (["图片", "柱状图", "折线图"].includes(kind)) {
+        panel.reveal = formulaMotion(body);
+      } else if (kind === "柱状图" || kind === "折线图") {
+        panel.reveal = chartMotion(body, value);
+      } else if (kind === "图片") {
         const image = new Image();
         image.src = value;
         await image.decode();
@@ -67,6 +71,7 @@ window.prepareCards = async entries => {
       } else if (kind === "代码") {
         // Only Pygments-escaped HTML reaches this branch.
         body.innerHTML = value;
+        panel.reveal = codeMotion(body);
       } else {
         body.textContent = value;
       }

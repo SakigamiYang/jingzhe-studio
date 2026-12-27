@@ -22,6 +22,8 @@ class WriterTests(unittest.TestCase):
         post.return_value.json.return_value = {"choices": [{"message": {"content": "你好。"}}]}
         writer.generate(self.provider, "测试", "改写并加标签")
         prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
+        self.assertIn("列表每项一句", prompt)
+        self.assertIn("不添加动画标签", prompt)
         for name in (*ACTIONS, *EMOTIONS):
             self.assertIn(name, prompt)
         for tag in (*CARD_FIELDS, *KINDS, "图片", "代码", "公式", "推导", "关键词",

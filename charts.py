@@ -79,10 +79,10 @@ def svg(kind, payload):
            '<rect width="750" height="350" rx="20" fill="#fffdf6"/>'
            '<g font-family="PingFang SC,sans-serif" font-weight="600" text-anchor="middle" fill="#422512">']
 
-    def text(x, top, value, size, width):
+    def text(x, top, value, size, width, role="label"):
         units = sum(.65 if c.isascii() else 1 for c in value)
         fit = f' textLength="{width}" lengthAdjust="spacingAndGlyphs"' if size*units > width else ""
-        out.append(f'<text x="{x}" y="{top}" font-size="{size}"{fit}>{escape(value)}</text>')
+        out.append(f'<text class="{role}" x="{x}" y="{top}" font-size="{size}"{fit}>{escape(value)}</text>')
 
     text(375, 42, title + (f"（{unit}）" if unit else ""), 40, 730)
     for h in (102, 184, 267):
@@ -97,10 +97,10 @@ def svg(kind, payload):
         if kind == "柱状图":
             width = min(100, step*.57)
             color = "#d77a38" if h > base else "#31877b"
-            out.append(f'<rect x="{x-width/2}" y="{min(h,base)}" width="{width}" '
+            out.append(f'<rect class="bar" data-base="{base}" x="{x-width/2}" y="{min(h,base)}" width="{width}" '
                        f'height="{abs(h-base)}" rx="8" fill="{color}"/>')
         else:
             out.append(f'<circle cx="{x}" cy="{h}" r="11" fill="#e89c43" stroke="#fffdf6" stroke-width="4"/>')
-        text(x, h+33 if h > base else h-15, value, 32, int(step-8))
+        text(x, h+33 if h > base else h-15, value, 32, int(step-8), "number")
         text(x, 340, label, 32, int(step-8))
     return "".join(out) + "</g></svg>"

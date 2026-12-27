@@ -39,3 +39,15 @@
 .structured small {font-size:34px; font-weight:500; color:#76503a}
 .card .derivation {display:grid; gap:16px; font-size:56px; text-align:center}
 .card img {display:block}
+.card .item.current b {background:#21695f; color:#fffdf6}
+.card .item.current span {color:#18584f}
+.card .compare .current {box-shadow:inset 0 0 0 5px #985922}
+.card .compare .current:nth-child(2) {box-shadow:inset 0 0 0 5px #267065}
+.card pre.highlight {
+  background:linear-gradient(90deg,#ffdf85,#fff1bc) no-repeat;
+  background-size:100% 1.32em;
+}
+.card .katex .result {
+  background-image:linear-gradient(#ffebaa,#ffdb75);
+  background-repeat:no-repeat; background-position:left center;
+}
