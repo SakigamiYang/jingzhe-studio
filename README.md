@@ -45,6 +45,19 @@ Save the full video before rendering another one. Restart Streamlit after
 changing application code (file watching is disabled).
 The default is VoxCPM2 with assets/voice-31.wav as the fixed voice reference. No LM Studio or separate API server is required.
 
+## Cover and TikTok copy
+
+Under the preview, edit the suggested title (up to 24 characters). The cover
+follows the current theme. 下载封面 PNG renders a 1080 × 1920 image locally in
+Chrome, independently of MP4 generation. No model or image service is needed
+for the cover.
+
+AI 生成发布文案 sends the spoken lines to the selected drafting provider in
+one request. It replaces the title, description and hashtags on success.
+You can also fill them in manually. Copy the combined text from the code
+block before changing the script or closing the session. Changes to speech
+text or keywords reset the publishing fields. Publishing is manual.
+
 ## Studio theme
 
 Choose 日间 or 夜间 above the preview. Day is the initial default.

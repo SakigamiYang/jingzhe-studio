@@ -8,6 +8,10 @@ from streamlit.testing.v1 import AppTest
 from intro import ROOT
 
 
+def video_downloads(page):
+    return [b for b in page.get("download_button") if "MP4" in b.label]
+
+
 class EditorTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -51,9 +55,9 @@ class EditorTests(unittest.TestCase):
 
         with patch("intro.timeline", return_value=[[0]]), patch("intro.render", fake_render):
             next(b for b in page.button if b.label == "生成完整视频").click().run()
-        self.assertTrue(page.get("download_button"))
+        self.assertTrue(video_downloads(page))
         page.text_area[0].input("丙。").run()
-        self.assertFalse(page.get("download_button"))
+        self.assertFalse(video_downloads(page))
         self.assertFalse(page.exception)
 
     def test_repeat_render_and_missing_file(self):
@@ -144,10 +148,10 @@ class EditorTests(unittest.TestCase):
             self.assertTrue(take)
             click("生成完整视频")
             self.assertEqual([c.take for c in timeline.call_args.args[0]], ["", take])
-            self.assertTrue(page.get("download_button"))
+            self.assertTrue(video_downloads(page))
             click("恢复上一版")
             self.assertFalse(speak.call_args.args[0].take)
-            self.assertFalse(page.get("download_button"))
+            self.assertFalse(video_downloads(page))
 
     def test_rewrite_requires_acceptance(self):
         from writer import Provider
@@ -224,7 +228,7 @@ class EditorTests(unittest.TestCase):
             click("生成完整视频")
             self.assertEqual(render.call_args.kwargs["theme"], "day")
             page.radio(key="theme").set_value("night").run()
-            self.assertFalse(page.get("download_button"))
+            self.assertFalse(video_downloads(page))
             self.assertEqual(page.selectbox[0].value, 1)
             self.assertEqual(self.draft.read_text(), "甲。甲。")
             self.assertEqual(render.call_count, 1)
@@ -234,6 +238,28 @@ class EditorTests(unittest.TestCase):
             self.assertEqual(render.call_args.kwargs["theme"], "night")
             self.assertEqual(timeline.call_args.args[0][1].take, take)
             self.assertEqual(speak.call_count, 1)
-            self.assertTrue(page.get("download_button"))
+            self.assertTrue(video_downloads(page))
         reopened = AppTest.from_file("app.py").run()
         self.assertEqual(reopened.radio(key="theme").value, "night")
+
+    def test_publishing(self):
+        from writer import Provider
+        page = self.page
+        with patch("writer.providers", return_value=[Provider("Test", "https://example.com", "x", "")]), \
+                patch("publishing.generate_post", return_value=("新标题", "简介", "#甲 #乙 #丙")) as generate:
+            page.run()
+            generate.assert_not_called()
+            self.assertTrue(any("PNG" in b.label for b in page.get("download_button")))
+            next(b for b in page.button if b.label == "AI 生成发布文案").click().run()
+            self.assertEqual(page.text_input(key="post_title").value, "新标题")
+            page.text_input(key="post_body").input("手动编辑").run()
+            page.radio(key="theme").set_value("night").run()
+            self.assertIn("手动编辑", page.code[-1].value)
+            generate.assert_called_once()
+            generate.side_effect = ValueError("失败")
+            next(b for b in page.button if b.label == "AI 生成发布文案").click().run()
+            self.assertEqual(page.text_input(key="post_body").value, "手动编辑")
+            self.assertEqual(self.draft.read_text(), "甲。甲。")
+            page.text_area(key="draft").input("新稿。").run()
+            self.assertEqual(page.text_input(key="post_body").value, "")
+            self.assertFalse(page.exception)

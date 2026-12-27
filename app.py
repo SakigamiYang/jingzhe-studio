@@ -11,6 +11,7 @@ from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
 import charts
+import publishing
 import writer
 from authoring import review, spoken
 from cards import prepare
@@ -273,6 +274,39 @@ def voice_controls(cues, index):
             if c.text and keys[c.offset] in takes else c for c in cues]
 
 
+def publishing_panel(provider, cues, theme):
+    source = [(c.text, c.card.value if c.card and c.card.kind == "关键词" else "") for c in cues if c.text]
+    if state.get("post_source") != source or "post_title" not in state:
+        state.post_source = source
+        state.post_title = publishing.default_title(cues)
+        state.post_body = ""
+        state.post_tags = ""
+    st.divider()
+    st.markdown("**封面与发布文案**")
+    if provider:
+        st.caption(f"仅发送口播正文至 {provider.name}，可能产生 API 费用。成功后替换下方标题、简介和话题。")
+        if st.button("AI 生成发布文案", width="stretch"):
+            try:
+                with st.spinner("正在生成标题、简介和话题…"):
+                    state.post_title, state.post_body, state.post_tags = publishing.generate_post(provider, cues)
+            except ValueError as exc:
+                st.warning(str(exc))
+    title = st.text_input("封面与发布标题", key="post_title", max_chars=publishing.TITLE_LIMIT).strip()
+    if title:
+        svg = publishing.cover_svg(title, theme)
+        st.image(svg, width="stretch")
+        st.download_button("下载封面 PNG", lambda: publishing.cover_png(svg),
+                           "jingzhe-cover.png", "image/png", on_click="ignore", width="stretch")
+    else:
+        st.caption("输入标题即可预览封面。")
+    body = st.text_input("发布简介", key="post_body", max_chars=180).strip()
+    tags = st.text_input("话题标签", key="post_tags", placeholder="#惊蛰 #知识分享").strip()
+    if body or tags:
+        st.caption("复制发布文案")
+        st.code("\n\n".join(s for s in (title, body, tags) if s), language=None, wrap_lines=True)
+    st.caption("修改正文或关键词会重置文案，请先复制。发布仍由你手动完成。")
+
+
 def main():
     st.set_page_config(page_title="惊蛰工作室", layout="wide")
     MEDIA.mkdir(parents=True, exist_ok=True)
@@ -370,6 +404,7 @@ def main():
             with open(state.export[2], "rb") as file:
                 st.download_button("下载 MP4 · 1080 × 1920", file, "jingzhe.mp4",
                                    "video/mp4", width="stretch", on_click="ignore")
+        publishing_panel(provider, cues, theme)
 
 
 if __name__ == "__main__":
