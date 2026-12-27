@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 import re
 
+import charts
 from script import CARD_FIELDS
 
 from PIL import Image, ImageOps
@@ -17,6 +18,11 @@ KATEX = ROOT / "node_modules/katex/dist"
 
 
 def prepare(card, folder):
+    if card.kind in charts.KINDS:
+        data = charts.svg(card.kind, card.value).encode()
+        return "data:image/svg+xml;base64," + base64.b64encode(data).decode()
+    if card.kind == "推导":
+        return card.value
     if card.kind in CARD_FIELDS:
         return card.fields()
     if card.kind in {"关键词", "公式"}:
@@ -43,7 +49,7 @@ def prepare(card, folder):
 
 
 def install_cards(page, cards):
-    if any(c.kind == "公式" for c in cards):
+    if any(c.kind in ("公式", "推导") for c in cards):
         if not (KATEX / "katex.min.js").exists():
             raise ValueError("公式需要 KaTeX，请先运行 npm ci --ignore-scripts")
         page.add_script_tag(path=str(KATEX / "katex.min.js"))

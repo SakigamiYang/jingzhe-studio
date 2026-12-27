@@ -173,3 +173,32 @@ class EditorTests(unittest.TestCase):
         page.button[0].click().run()
         self.assertEqual(self.draft.read_text(), "[列表:第一步|第二步]甲。甲。")
         self.assertFalse(page.exception)
+
+    def test_chart_clipboard(self):
+        page = self.page
+        page.selectbox[1].select("图表").run()
+        page.text_area(key="chart_table").input("月份\t收入\n一月\t10\n二月\t20").run()
+        self.assertFalse(page.exception)
+        page.radio[0].set_value("折线图").run()
+        next(b for b in page.button if b.label == "插入图表").click().run()
+        self.assertEqual(self.draft.read_text(), "[折线图:收入||一月:10|二月:20]甲。甲。")
+        self.assertFalse(page.exception)
+
+    def test_derivation_insert(self):
+        page = self.page
+        page.selectbox[1].select("推导").run()
+        page.text_area[-1].input("2x+4=10\n2x=6\nx=3").run()
+        next(b for b in page.button if b.label == "插入推导").click().run()
+        self.assertEqual(self.draft.read_text(), "[推导:2x+4=10=>2x=6=>x=3]甲。甲。")
+
+    def test_syntax_help_available_for_invalid_draft(self):
+        from script import parse
+        from syntax_help import EXAMPLES
+        page = self.page
+        page.text_area(key="draft").input("[错误标签]甲。").run()
+        self.assertFalse(page.exception)
+        self.assertEqual(page.get("popover")[0].proto.popover.label, "语法速查")
+        self.assertEqual([tab.label for tab in page.tabs], ["写法", "表演", "卡片", "公式", "图表"])
+        self.assertEqual(self.draft.read_text(), "[错误标签]甲。")
+        for example in EXAMPLES.values():
+            parse(example + "示例。")

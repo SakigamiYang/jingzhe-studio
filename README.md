@@ -182,3 +182,22 @@ and lists. Include verbatim excerpts and bibliographic details in the input if
 needed. No external sources are fetched. Common separator errors are normalized.
 Malformed structured cards and unmatched citations are skipped with a warning
 in the editor. Check spoken claims separately.
+
+## Charts and step-by-step math
+
+Select a sentence and choose 图表 under 标签类型. Paste two columns from
+Excel or Numbers, or comma-separated CSV. Check the detected header and
+row count, choose 柱状图 or 折线图, and click 插入图表. The script embeds
+the data, so no spreadsheet is needed during rendering.
+
+Use 2–6 unique labels (up to 6 characters each) and one numeric series.
+Use consistent units. Percentages are displayed as entered, without scaling.
+The horizontal axis follows input order at equal spacing. Both chart types
+include zero in the vertical range. Example tags are in [charts.txt](examples/charts.txt).
+
+Choose 推导 and enter 2–3 short KaTeX expressions, one per line.
+`[推导:2x+4=10=>2x=6=>x=3]` reveals successive equations while retaining
+previous steps. Use one spoken sentence per step, followed by `[清屏]` or a
+different card. Automatic subtitle continuations and pauses do not advance
+the step. If sentence and step counts differ, the steps use equal time slots.
+The renderer displays the supplied math without checking its correctness.

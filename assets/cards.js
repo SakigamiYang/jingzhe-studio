@@ -38,9 +38,28 @@ window.prepareCards = async entries => {
     try {
       if (Array.isArray(value)) {
         structuredCard(body, kind, value);
+      } else if (kind === "推导") {
+        body.className = "derivation";
+        const steps = value.split("=>").map(tex => {
+          const row = document.createElement("div");
+          body.append(row);
+          katex.render(tex, row, {displayMode:true, trust:false, maxSize:10, maxExpand:500});
+          return row;
+        });
+        panel.reveal = (elapsed, duration, starts) => {
+          const interval = duration / steps.length;
+          const times = starts.length === steps.length ? starts : steps.map((_, i) => i * interval);
+          steps.forEach((row, i) => {
+            const age = elapsed - times[i];
+            const reveal = i ? smooth(age / Math.min(.25, interval * .4)) : 1;
+            row.style.opacity = reveal;
+            row.style.transform = "translateY(" + 14*(1-reveal) + "px)";
+            row.style.color = i < steps.length-1 && elapsed >= times[i+1] ? "#86634b" : "#205f55";
+          });
+        };
       } else if (kind === "公式") {
         katex.render(value, body, {displayMode:true, trust:false, maxSize:10, maxExpand:500});
-      } else if (kind === "图片") {
+      } else if (["图片", "柱状图", "折线图"].includes(kind)) {
         const image = new Image();
         image.src = value;
         await image.decode();
@@ -75,6 +94,7 @@ window.draw = frame => {
   if (previous && previous !== panel) previous.style.opacity = 0;
   previous = panel;
   if (!panel) return;
+  if (panel.reveal) panel.reveal(elapsed, elapsed + left, frame[10] || []);
   const amount = smooth(Math.min(elapsed/.18,left/.12));
   panel.style.opacity = amount;
   panel.style.transform = "translate(-50%,-50%) translateY("+24*(1-amount)+"px) scale("+(.96+.04*amount)+")";

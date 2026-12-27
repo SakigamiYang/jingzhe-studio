@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import re
 
+import charts
 from subtitles import split_clips
 
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
@@ -79,6 +80,17 @@ def parse(source):
                 tag, _, value = re.sub("[：:]", ":", token[1:-1], count=1).partition(":")
                 value = value.strip()
                 if tag in {"图片", "公式", "关键词", "代码"} and value:
+                    card = Card(tag, value, line)
+                elif tag in charts.KINDS:
+                    try:
+                        charts.decode(value)
+                    except ValueError as exc:
+                        raise ValueError(f"第 {line} 行：{exc}") from exc
+                    card = Card(tag, value, line)
+                elif tag == "推导":
+                    steps = value.split("=>")
+                    if not 2 <= len(steps) <= 3 or not all(step.strip() for step in steps):
+                        raise ValueError(f"第 {line} 行：推导需要 2–3 步，用 => 分隔")
                     card = Card(tag, value, line)
                 elif tag in CARD_FIELDS:
                     card = Card(tag, value, line)

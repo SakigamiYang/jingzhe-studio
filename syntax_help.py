@@ -1,0 +1,67 @@
+"""Read-only, client-side script reference."""
+import streamlit as st
+
+from script import ACTIONS, CARD_FIELDS, EMOTIONS
+from subtitles import LIMIT
+
+EXAMPLES = {
+    "对比": "[对比:重读|看着书复习|回忆|合上书复述]",
+    "列表": "[列表:阅读|默写|核对]",
+    "引用": "[引用:先试着回忆。|惊蛰]",
+    "来源": "[来源:惊蛰工作室使用说明|单句配音]",
+}
+
+
+def syntax_help():
+    # Keep both navigation levels local to the browser, even for invalid drafts.
+    with st.popover("语法速查", icon=":material/menu_book:", on_change="ignore"):
+        basics, acting, cards, math, charts = st.tabs(
+            ["写法", "表演", "卡片", "公式", "图表"], on_change="ignore")
+        with basics:
+            st.markdown(f"""**标签写在对应台词前，不会被读出。**
+
+用半角方括号，冒号中英文均可。多个标签可以紧挨着写。换行分句，单行字幕最多 {LIMIT} 个字符，长句会自动拆分。""")
+            st.code("""[表情:疑惑]为什么读完就忘？
+[停顿:0.5][动作:点头][关键词:主动回忆]试试主动回忆。
+[重置]先把书合上。""", language=None, wrap_lines=True)
+            st.markdown("""`[清屏]` 只移除卡片，保留表情和语速。
+
+`[重置]` 清屏、恢复自动表情和动作、语速回到正常。换行不会重置。""")
+        with acting:
+            st.markdown(f"""**表情**　`[表情:认真]` 持续到切换或重置。指定表情后不再自动安排动作。
+
+{'、'.join(EMOTIONS)}
+
+**动作**　`[动作:歪头]` 仅执行一次，同一句前只能指定一个动作。
+
+{'、'.join(ACTIONS)}
+
+**语速**　`[语速:0.9]` 支持 0.5–2 倍。用 `[语速:1]` 恢复。
+
+**停顿**　`[停顿:0.5]` 支持 0–60 秒。放在上一句之后、新卡片之前，避免提前显示答案。""")
+        with cards:
+            st.markdown("同一时间显示一张，跨句和停顿保留，直到换卡、清屏或重置。用半角竖线分隔字段。")
+            st.markdown("**关键词**　`[关键词:主动回忆]`")
+            for kind, (required, specs) in CARD_FIELDS.items():
+                limits = "、".join(f"{label} ≤ {size} 字" + ("（选填）" if i >= required else "")
+                                  for i, (label, size) in enumerate(specs))
+                st.markdown(f"**{kind}**　`{EXAMPLES[kind]}`")
+                st.caption(limits)
+            st.markdown("**本地素材**　先上传，再写 `[图片:示意图.png]` 或 `[代码:demo.py]`。代码限 1–9 行。")
+        with math:
+            st.markdown(r"""**单个公式**　使用 KaTeX，不加美元符号，反斜杠只写一次。
+
+`[公式:\frac{1}{2}+\frac{1}{2}=1]`
+
+**分步推导**　用 `=>` 隔开 2–3 步。每步对应一句，句数不一致时按展示时间均分。""")
+            st.code("""[推导:2x+4=10=>2x=6=>x=3]先看这个方程。
+两边同时减四。
+再同时除以二。
+[清屏]答案是三。""", language=None, wrap_lines=True)
+        with charts:
+            st.markdown("""选择「标签类型 → 图表」，粘贴两列数据并预览。也可以直接写标签。
+
+**格式**　图名后依次填写标题、单位、类别和数值。没有单位也要保留两根竖线。""")
+            st.code("""[柱状图:阅读时间|分钟|周一:10|周二:15|周三:20]
+[折线图:访问量||一月:120|二月:180]""", language=None, wrap_lines=True)
+            st.caption("每张图 2–6 个不同类别。标题最多 14 字，单位 5 字，类别 6 字，数值含符号和小数点最多 8 位。")

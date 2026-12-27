@@ -37,3 +37,5 @@
 .structured .quote {border-left:12px solid #eda648; padding:0 24px; text-align:left}
 .structured .source {color:#245d54}
 .structured small {font-size:34px; font-weight:500; color:#76503a}
+.card .derivation {display:grid; gap:16px; font-size:56px; text-align:center}
+.card img {display:block}

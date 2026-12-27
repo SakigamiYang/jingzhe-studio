@@ -10,12 +10,14 @@ import subprocess
 from playwright.sync_api import Error as BrowserError
 import streamlit as st
 
+import charts
 import writer
 from authoring import review, spoken
 from cards import prepare
 from intro import ROOT, RATE, FPS, render, speech, staged, timeline
 from script import CARD_FIELDS, ACTIONS, EMOTIONS, parse
 from speech_engine import VOICE, load_tts
+from syntax_help import syntax_help
 
 WORK = ROOT / "output/studio"
 MEDIA = WORK / "media"
@@ -58,10 +60,41 @@ def save_uploads():
                 temp.write_bytes(data)
 
 
+def chart_controls(cue, index):
+    st.caption("从 Excel、Numbers 复制两列，或粘贴 CSV。第一列是类别，第二列是数值，支持 2–6 行。")
+    raw = st.text_area("粘贴表格", key="chart_table", height=120,
+                       placeholder="月份\t访问量\n一月\t120\n二月\t180\n三月\t150")
+    a, b, c = st.columns(3)
+    header = a.selectbox("首行", ["自动识别", "表头", "数据"], filter_mode=None)
+    title = b.text_input("图表标题", max_chars=14, placeholder="默认取第二列表头")
+    unit = c.text_input("单位（选填）", max_chars=5, placeholder="次、万元、%")
+    kind = st.radio("图表类型", charts.KINDS, horizontal=True)
+    if not raw.strip():
+        return
+    try:
+        value = charts.table(raw, title, unit, {"自动识别": None, "表头": True, "数据": False}[header])
+    except ValueError as exc:
+        st.warning(str(exc))
+        return
+    st.image(charts.svg(kind, value), width="stretch")
+    st.caption(f"共 {len(value.split('|'))-2} 个数据点 · 插入后数据随口播稿保存")
+    st.button("插入图表", on_click=edit_sentence, args=(cue, index, f"[{kind}:{value}]"))
+
+
 def tag_controls(cue, index):
     left, middle, right = st.columns([1, 1.65, 1], vertical_alignment="bottom")
     kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "公式",
-                                      *CARD_FIELDS, "图片", "代码", "清屏", "重置"], filter_mode=None)
+                                      *CARD_FIELDS, "图表", "推导", "图片", "代码", "清屏", "重置"], filter_mode=None)
+    if kind == "图表":
+        chart_controls(cue, index)
+        return
+    if kind == "推导":
+        st.caption("每行一步，共 2–3 步 KaTeX。每步配一句，跟随口播揭示。句数不一致时按时长均分，讲完后用清屏结束。")
+        steps = st.text_area("推导步骤", placeholder="2x+4=10\n2x=6\nx=3").strip().splitlines()
+        value = "=>".join(step.strip() for step in steps)
+        st.button("插入推导", on_click=edit_sentence, args=(cue, index, f"[推导:{value}]"),
+                  disabled=not 2 <= len(steps) <= 3 or not all(step.strip() for step in steps))
+        return
     with middle:
         if kind in ("表情", "动作"):
             value = st.selectbox("选择"+kind, EMOTIONS if kind == "表情" else ACTIONS, filter_mode=None)
@@ -252,7 +285,11 @@ def main():
         provider = writer_panel()
         # Outside the form, Streamlit applies edits on blur (Tab or click).
         st.html('<style>.st-key-draft [data-testid="InputInstructions"] {display:none}</style>')
-        st.text_area("口播稿", key="draft", height=216,
+        label, help_area = st.columns([1, 1], vertical_alignment="center")
+        label.markdown("**口播稿**")
+        with help_area.container(horizontal=True, horizontal_alignment="right"):
+            syntax_help()
+        st.text_area("口播稿", key="draft", height=216, label_visibility="collapsed",
                      placeholder="粘贴中文口播稿，按 Tab 或点击别处自动保存并分句")
         if not DRAFT.exists() or DRAFT.read_text() != state.draft:
             with staged(DRAFT) as temp:

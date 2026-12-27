@@ -132,7 +132,9 @@ def timeline(cues, out):
             spans[-1][2] = event["end"]
             spans.append(spans[-1])
         else:
-            spans.append([key, event["start"], event["end"]])
+            spans.append([key, event["start"], event["end"], []])
+        if cue.card and cue.card.kind == "推导" and cue.text and not cue.continuation:
+            spans[-1][3].append(event["start"] - spans[-1][1])
     index = 0
     for frame, level in enumerate(levels):
         t = frame/FPS
@@ -142,9 +144,9 @@ def timeline(cues, out):
         u = t-e["start"]
         text = e["text"]
         caption = text if t < e["speech_end"] else ""
-        card, start, end = spans[index]
+        card, start, end, starts = spans[index]
         yield [t, e["emotion"], e["action"], u, e["end"]-t,
-               float(level) if caption else 0, caption, card, t-start, end-t]
+               float(level) if caption else 0, caption, card, t-start, end-t, starts]
 
 
 def render(out, frames, cards, *, preview=False, progress=None):
