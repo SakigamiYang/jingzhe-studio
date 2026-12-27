@@ -56,3 +56,15 @@ class StabilityTests(TestCase):
             frames = list(intro.timeline(parse("[停顿:60]甲。[停顿:0]"), self.out))
         self.assertEqual(len(frames), 1801)
         self.assertTrue(all(f[5] == 0 for f in frames[:1800]))
+
+
+class SceneTests(TestCase):
+    def test_studio_layers(self):
+        from xml.etree import ElementTree
+        for theme in ("day", "night"):
+            root = ElementTree.fromstring(intro.studio_svg(theme))
+            ids = [node.get("id") for node in root.iter() if node.get("id")]
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertEqual("night" in ids, theme == "night")
+            for part in ("jingzhe", "lamp", "desk", "nameplate"):
+                self.assertIn(part, ids)

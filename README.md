@@ -39,6 +39,18 @@ Save the full video before rendering another one. Restart Streamlit after
 changing application code (file watching is disabled).
 The default is VoxCPM2 with assets/voice-31.wav as the fixed voice reference. No LM Studio or separate API server is required.
 
+## Studio theme
+
+Choose 日间 or 夜间 above the preview. Day is the initial default.
+The local choice persists in `output/studio/theme.txt`. Switching scenes
+preserves the script and voice takes. Render again to export the new theme.
+Both scenes share a fixed camera and subtle time-based eye, head and ear
+movements. Explicit action tags take priority over automatic gestures.
+
+For a night render from the command line, run
+`uv run --locked python intro.py examples/night.txt --theme night`.
+The CLI defaults to day and writes to the script's usual output directory.
+
 ## Optional AI drafting
 
 Copy llm.example.json to llm.local.json if missing. The local file is ignored

@@ -14,7 +14,7 @@ import charts
 import writer
 from authoring import review, spoken
 from cards import prepare
-from intro import ROOT, RATE, FPS, render, speech, staged, timeline
+from intro import ROOT, RATE, FPS, render, speech, staged, studio_svg, timeline
 from script import CARD_FIELDS, ACTIONS, EMOTIONS, parse
 from speech_engine import VOICE, load_tts
 from syntax_help import syntax_help
@@ -22,6 +22,7 @@ from syntax_help import syntax_help
 WORK = ROOT / "output/studio"
 MEDIA = WORK / "media"
 DRAFT = WORK / "draft.txt"
+THEME = WORK / "theme.txt"
 IMAGES = {"png", "jpg", "jpeg", "webp"}
 CODE = {"py", "js", "ts", "sql", "json", "sh", "css", "html", "java", "cpp", "rs", "go"}
 state = st.session_state
@@ -140,7 +141,7 @@ def draft_key(cues):
     files = {c.card.value for c in cues if c.card and c.card.kind in ("图片", "代码")}
     assets = [(name, stamp(MEDIA/name)) for name in sorted(files)
               if (MEDIA/name).resolve().is_relative_to(MEDIA.resolve())]
-    return sha256((state.draft + repr(assets) + repr([c.take for c in cues])).encode()).hexdigest()
+    return sha256((state.theme + state.draft + repr(assets) + repr([c.take for c in cues])).encode()).hexdigest()
 
 
 def make_video(cues, single, identity):
@@ -156,7 +157,7 @@ def make_video(cues, single, identity):
     bar = st.progress(0, text="正在合成配音并同步字幕…")
     try:
         frames = list(timeline(cues, folder))
-        render(folder, frames, cards, preview=single,
+        render(folder, frames, cards, preview=single, theme=state.theme,
                progress=lambda v: bar.progress(v, text=f"正在渲染 · {v:.0%}"))
         path = str(folder / "jingzhe.mp4")
         state.video = (identity, single, path, len(frames), stamp(path))
@@ -281,6 +282,16 @@ def main():
     st.caption(f"{VOICE}  ·  中文口播　 /　9:16 竖屏　 /　草稿自动保存到本机")
     load_tts()
     editor, viewer = st.columns([1.7, 1], gap="large")
+    with viewer:
+        saved = THEME.read_text().strip() if THEME.exists() else "day"
+        themes = {"day": "日间", "night": "夜间"}
+        if "theme" not in state:
+            state.theme = saved if saved in themes else "day"
+        theme = st.radio("工作室主题", list(themes), format_func=themes.get,
+                         key="theme", horizontal=True)
+        if theme != saved:
+            with staged(THEME) as temp:
+                temp.write_text(theme)
     with editor:
         provider = writer_panel()
         # Outside the form, Streamlit applies edits on blur (Tab or click).
@@ -350,7 +361,7 @@ def main():
             st.video(video[2])
         else:
             st.caption("画面预览 · 选择左侧预览或生成视频")
-            st.image(str(ROOT/"assets/studio.svg"), width="stretch")
+            st.image(studio_svg(theme), width="stretch")
         if state.get("export") and state.export[0] == (key, None):
             if not video or video[1]:
                 if st.button("查看完整视频", width="stretch"):

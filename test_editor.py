@@ -202,3 +202,38 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(self.draft.read_text(), "[错误标签]甲。")
         for example in EXAMPLES.values():
             parse(example + "示例。")
+
+    def test_theme_keeps_edits_and_rebuilds_export(self):
+        import numpy as np
+        page = self.page
+
+        def click(label):
+            next(b for b in page.button if b.label == label).click().run()
+            self.assertFalse(page.exception)
+
+        def fake_render(folder, *args, **kwargs):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder/"jingzhe.mp4").write_bytes(b"test")
+
+        page.selectbox[0].select(1).run()
+        with patch("intro.speech", return_value=np.ones(100)) as speak, \
+                patch("intro.timeline", return_value=[[0]]) as timeline, \
+                patch("intro.render", side_effect=fake_render) as render:
+            click("重新配音")
+            take = speak.call_args.args[0].take
+            click("生成完整视频")
+            self.assertEqual(render.call_args.kwargs["theme"], "day")
+            page.radio(key="theme").set_value("night").run()
+            self.assertFalse(page.get("download_button"))
+            self.assertEqual(page.selectbox[0].value, 1)
+            self.assertEqual(self.draft.read_text(), "甲。甲。")
+            self.assertEqual(render.call_count, 1)
+            click("预览本句")
+            self.assertEqual(render.call_args.kwargs["theme"], "night")
+            click("生成完整视频")
+            self.assertEqual(render.call_args.kwargs["theme"], "night")
+            self.assertEqual(timeline.call_args.args[0][1].take, take)
+            self.assertEqual(speak.call_count, 1)
+            self.assertTrue(page.get("download_button"))
+        reopened = AppTest.from_file("app.py").run()
+        self.assertEqual(reopened.radio(key="theme").value, "night")

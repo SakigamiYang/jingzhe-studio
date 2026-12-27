@@ -30,24 +30,29 @@ window.draw = ([t, mood, action, u, remaining, level, subtitle]) => {
   const weight = smooth(u*6)*smooth(remaining*6);
   const move = name => action === name ? weight*smooth((1.65-u)*3) : 0;
   const tilt = move("歪头");
-  const beat = pulse((u-.35)*6);
+  // Timeline-driven motion keeps every frame reproducible when seeking.
+  const quiet = !action && (mood === "默认" || mood === "微笑" || mood === "认真");
+  const beat = pulse((u-.35)*6) * weight * (subtitle && !action ? .5+.42*sin(2.4*(t-u)) : 0);
+  const glance = quiet ? weight * pulse((t%9.8-3.1)*3.6) : 0;
+  const listen = quiet ? weight * pulse((t%11.2-5.8)*2.5) : 0;
   const rise = 5*sin(t*2.7);
   const nod = rise + 12*beat + level*5 + 18*move("点头")*sin(8*u);
   const shake = move("摇头")*sin(10*u);
   set("body", "translate(0 "+(rise-6)+")");
-  set("head", `translate(${shake*14} ${nod}) rotate(${1.4*sin(3*t)+8*tilt+shake*4} 472 1160)`);
+  set("head", `translate(${shake*14} ${nod}) rotate(${1.4*sin(3*t)-2.5*listen+8*tilt+shake*4} 472 1160)`);
   set("clip", `rotate(${3*sin(6*t)+4*level-6*beat-8*shake} 472 838)`);
-  const blink = pulse((t%3.61-1.64)*17);
+  const cycle = t % 13.7;
+  const blink = Math.max(...[1.64, 5.86, 6.14, 9.92, 12.28].map(at => pulse((cycle-at)*17)));
   for (const [side,sign,x] of [["left",-1,391],["right",1,554]]) {
     const shut = Math.max(blink,closure*weight);
     const look = gaze*weight-19*move("看向上方")-11*move("指向上方");
-    set("pupil-"+side, `translate(${10*sign} ${look})`);
+    set("pupil-"+side, `translate(${10*sign+6*glance} ${look-4*glance})`);
     set("eye-"+side, `translate(0 1024) scale(1 ${1-.99*shut}) translate(0 -1024)`);
     el("lid-"+side).style.opacity = shut;
     el("lid-"+side).setAttribute("d",`M${x-39} 1025 q39 ${mood==="开心"?-28:11} 78 0`);
     const eyebrow = mood==="疑惑" ? -sign*23 : mood==="惊讶" ? -26 : 0;
-    set("brow-"+side, `translate(0 ${eyebrow*weight-beat*7}) rotate(${sign*angle*weight} ${x} 910)`);
-    set("ear-"+side, `rotate(${sign*(8*pulse((t%4-1)*7)+2*sin(t*4)+13*move("抖耳朵")*sin(u*18))} ${x+sign*60} 958)`);
+    set("brow-"+side, `translate(0 ${eyebrow*weight-beat*7-5*listen}) rotate(${sign*angle*weight} ${x} 910)`);
+    set("ear-"+side, `rotate(${sign*((!action ? 7*pulse((t%6.8-1.1-.12*sign)*8) : 0)+2*sin(t*4)+13*move("抖耳朵")*sin(u*18))} ${x+sign*60} 958)`);
     const wave = sign===1 ? move("挥手") : 0;
     const point = sign===1 ? move("指向上方") : 0;
     const shrug = move("摊手");

@@ -12,6 +12,7 @@
 <g id="studio">
  <rect width="941" height="1672" fill="url(#wall)"/>
  <path fill="#fffaf0" opacity=".58" d="M0 816L650 1185V1277L0 909ZM0 957L535 1255V1290L0 990Z"/>
+ <!-- theme-layer -->
  <g id="shelf" stroke="#874e20" stroke-width="5">
   <rect x="-20" y="602" width="246" height="46" rx="9" stroke="none" fill="#df9430" opacity=".11"/>
   <rect x="157" y="478" width="36" height="111" rx="5" fill="#e58b48"/>

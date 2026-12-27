@@ -149,12 +149,21 @@ def timeline(cues, out):
                float(level) if caption else 0, caption, card, t-start, end-t, starts]
 
 
-def render(out, frames, cards, *, preview=False, progress=None):
+def studio_svg(theme="day"):
+    scene = (ROOT / "assets/studio.svg").read_text()
+    if theme == "night":
+        return scene.replace("<!-- theme-layer -->", (ROOT / "assets/night.svg").read_text())
+    if theme != "day":
+        raise ValueError("未知工作室主题")
+    return scene
+
+
+def render(out, frames, cards, *, preview=False, progress=None, theme="day"):
     with staged(out / "jingzhe.mp4") as target:
-        encode(target, out / "voice.wav", frames, cards, preview, progress)
+        encode(target, out / "voice.wav", frames, cards, preview, progress, theme)
 
 
-def encode(target, audio, frames, cards, preview, progress):
+def encode(target, audio, frames, cards, preview, progress, theme):
     from playwright.sync_api import sync_playwright
 
     command = [imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-y",
@@ -167,7 +176,7 @@ def encode(target, audio, frames, cards, preview, progress):
         viewport = {"width": 540, "height": 960} if preview else {"width": 1080, "height": 1920}
         page = browser.new_page(viewport=viewport)
         page.set_content("<!doctype html><style>body{margin:0}svg{display:block}</style>" +
-                         (ROOT / "assets/studio.svg").read_text())
+                         studio_svg(theme))
         page.add_script_tag(path=str(ROOT / "assets/intro.js"))
         if preview:
             page.add_style_tag(content="body{width:1080px;height:1920px;transform:scale(.5);transform-origin:0 0}html{overflow:hidden}")
@@ -190,6 +199,7 @@ def encode(target, audio, frames, cards, preview, progress):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("script", type=Path, nargs="?", default=ROOT/"examples/intro.txt")
+    parser.add_argument("--theme", choices=("day", "night"), default="day")
     parser.add_argument("--audio-only", action="store_true")
     args = parser.parse_args()
     try:
@@ -203,5 +213,5 @@ if __name__ == "__main__":
     out = ROOT / "output" / "renders" / args.script.stem
     frames = list(timeline(cues, out))
     if not args.audio_only:
-        render(out, frames, cards)
+        render(out, frames, cards, theme=args.theme)
     print(out)

@@ -13,6 +13,23 @@ class WriterTests(unittest.TestCase):
     def setUp(self):
         self.provider = writer.Provider("Test", "https://example.com/v1", "demo", "test-token")
 
+    @patch("writer.requests.post")
+    def test_drafting_prompt_covers_script_vocabulary(self, post):
+        from charts import KINDS
+        from script import ACTIONS, CARD_FIELDS, EMOTIONS
+
+        post.return_value.status_code = 200
+        post.return_value.json.return_value = {"choices": [{"message": {"content": "你好。"}}]}
+        writer.generate(self.provider, "测试", "改写并加标签")
+        prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
+        for name in (*ACTIONS, *EMOTIONS):
+            self.assertIn(name, prompt)
+        for tag in (*CARD_FIELDS, *KINDS, "图片", "代码", "公式", "推导", "关键词",
+                    "动作", "表情", "语速", "停顿"):
+            self.assertIn(f"[{tag}:", prompt)
+        for tag in ("[清屏]", "[重置]"):
+            self.assertIn(tag, prompt)
+
     def test_examples(self):
         options = writer.providers(Path("llm.example.json"))
         self.assertEqual([o.name for o in options], ["DeepSeek · 快速", "DeepSeek · 深度思考"])
