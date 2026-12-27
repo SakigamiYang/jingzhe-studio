@@ -4,6 +4,12 @@ Local Mandarin animation studio for Apple Silicon Macs. Requires uv, Metal, Goog
 
 See the [version plan](ROADMAP.md).
 
+## License
+
+Jingzhe Studio is source-available under the [MIT + No Capture License (MITNC-1.1)](LICENSE).
+It is not OSI-approved open source. Third-party dependencies and model weights
+remain subject to their own licenses.
+
 ## GPT prompt
 
 [惊蛰口播稿 · 中文提示词](prompts/惊蛰口播稿.md) — Copy the entire file into GPT, fill in the last section, and paste the resulting script into Streamlit without the code fences.
