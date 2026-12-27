@@ -39,3 +39,22 @@ class CardTests(unittest.TestCase):
         self.assertIsNone(cues[2].card)
         with self.assertRaises(ValueError):
             parse("[图片:]图。")
+
+    def test_structured_cards(self):
+        for kind, fields in [
+            ("对比", ["甲", "先读取", "乙", "后写入"]),
+            ("列表", ["输入", "计算", "输出"]),
+            ("引用", ["<script>原文", "作者"]),
+            ("来源", ["资料名称"]),
+        ]:
+            with self.subTest(kind=kind):
+                cues = parse(f"[{kind}:{' | '.join(fields)}]甲。[停顿:0.3]乙。[清屏]丙。")
+                self.assertEqual(prepare(cues[0].card, Path(".")), fields)
+                self.assertEqual(cues[0].card, cues[2].card)
+                self.assertIsNone(cues[-1].card)
+
+    def test_invalid_fields(self):
+        for value in ["列表:甲", "列表:甲||乙", "对比:甲|乙", "引用:|作者",
+                      "来源:甲|乙|丙", "引用:" + "字"*49, "列表:一|二|三|四|五"]:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "第 2 行"):
+                parse(f"甲。\n[{value}]乙。")

@@ -4,6 +4,8 @@ from io import BytesIO
 from pathlib import Path
 import re
 
+from script import CARD_FIELDS
+
 from PIL import Image, ImageOps
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
@@ -15,6 +17,8 @@ KATEX = ROOT / "node_modules/katex/dist"
 
 
 def prepare(card, folder):
+    if card.kind in CARD_FIELDS:
+        return card.fields()
     if card.kind in {"关键词", "公式"}:
         return card.value
     path = (folder / card.value).resolve()

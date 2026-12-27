@@ -8,11 +8,31 @@ EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生�
 ACTIONS = "点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵".split()
 
 
+# Required field count followed by (label, character limit) pairs.
+CARD_FIELDS = {
+    "对比": (4, [("左标题", 8), ("左说明", 16), ("右标题", 8), ("右说明", 16)]),
+    "列表": (2, [(f"第 {i} 项", 16) for i in range(1, 5)]),
+    "引用": (1, [("原文", 48), ("署名或出处", 18)]),
+    "来源": (1, [("资料名称", 32), ("作者、机构或日期", 24)]),
+}
+
+
 @dataclass(frozen=True)
 class Card:
     kind: str
     value: str
     line: int
+
+    def fields(self) -> list[str]:
+        required, specs = CARD_FIELDS[self.kind]
+        parts = [part.strip() for part in self.value.split("|")]
+        if not required <= len(parts) <= len(specs) or not all(parts):
+            expected = " | ".join(label for label, _ in specs)
+            raise ValueError(f"第 {self.line} 行：{self.kind}格式为 {expected}，前 {required} 项必填")
+        for part, (label, limit) in zip(parts, specs):
+            if len(part) > limit or any(c in part for c in "[]"):
+                raise ValueError(f"第 {self.line} 行：{label}最多 {limit} 字，不含方括号")
+        return parts
 
 
 @dataclass(frozen=True)
@@ -60,6 +80,9 @@ def parse(source):
                 value = value.strip()
                 if tag in {"图片", "公式", "关键词", "代码"} and value:
                     card = Card(tag, value, line)
+                elif tag in CARD_FIELDS:
+                    card = Card(tag, value, line)
+                    card.fields()
                 elif token == "[清屏]":
                     card = None
                 elif token == "[重置]":

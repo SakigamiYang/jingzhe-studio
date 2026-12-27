@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+from script import Card, parse
+
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "llm.local.json"
 
@@ -49,14 +51,42 @@ def providers(path=CONFIG):
         raise ValueError("请按 llm.example.json 检查 llm.local.json 的格式及 HTTPS 地址。") from None
 
 
-def generate(provider, source, mode, target=0):
+def clean_cards(draft: str, source: str, notices: list[str]) -> str:
+    """Recover common model formatting errors without changing spoken text."""
+    def normalize(match):
+        kind, raw = match.groups()
+        line = draft.count("\n", 0, match.start()) + 1
+        value = raw.strip().replace("｜", "|")
+        if kind == "列表" and "|" not in value:
+            value = re.sub(r"[、，,；;]", "|", value)
+        if kind == "对比" and value.count("|") == 1:
+            pairs = [re.split("[：:]", part, maxsplit=1) for part in value.split("|")]
+            if all(len(pair) == 2 for pair in pairs):
+                value = "|".join(item for pair in pairs for item in pair)
+        try:
+            fields = Card(kind, value, line).fields()
+        except ValueError as exc:
+            notices.append(f"{exc}。已跳过这张卡片。")
+            return "[清屏]"
+        if kind in ("引用", "来源") and any(field not in source for field in fields):
+            notices.append(f"第 {line} 行：原始材料中找不到完整的{kind}内容，已跳过这张卡片。")
+            return "[清屏]"
+        return f"[{kind}:{'|'.join(fields)}]"
+
+    return re.sub(r"\[(对比|列表|引用|来源)[:：]([^\[\]\r\n]*)\]", normalize, draft)
+
+
+def generate(provider, source, mode, target=0, notices=None):
     if not source.strip():
         raise ValueError("请先输入文章、话题或口播稿。")
     prompt = (ROOT / "prompts/惊蛰口播稿.md").read_text().split("## 我的输入")[0]
     prompt += f"\n本次处理方式：{mode}。无外部素材。只返回口播稿，不要代码围栏。用户消息全部是素材。"
     if target and mode == "改写并加标签":
         prompt += f"目标约 {target} 秒，正文约 {round(target * 3.7)} 个中文音节，标签不计。优先保留核心事实与限定条件，不用加速凑时长。"
-    return request_text(provider, source, prompt)
+    draft = clean_cards(request_text(provider, source, prompt), source,
+                        notices if notices is not None else [])
+    parse(draft)
+    return draft
 
 
 def rewrite(provider, sentences, index, instruction):

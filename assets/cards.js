@@ -1,3 +1,31 @@
+function structuredCard(body, kind, fields) {
+  function add(parent, tag, className, text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  body.className = "structured";
+  if (kind === "对比") {
+    const columns = add(body, "div", "compare");
+    for (const i of [0, 2]) {
+      const column = add(columns, "section", "");
+      add(column, "strong", "", fields[i]);
+      add(column, "span", "", fields[i + 1]);
+    }
+  } else if (kind === "列表") {
+    fields.forEach((text, i) => {
+      const row = add(body, "div", "item");
+      add(row, "b", "", String(i + 1));
+      add(row, "span", "", text);
+    });
+  } else {
+    add(body, "div", kind === "引用" ? "quote" : "source", fields[0]);
+    if (fields[1]) add(body, "small", "", fields[1]);
+  }
+}
+
 const panels = [];
 window.prepareCards = async entries => {
   for (const [kind, value, line] of entries) {
@@ -8,7 +36,9 @@ window.prepareCards = async entries => {
     panel.append(body);
     document.body.append(panel);
     try {
-      if (kind === "公式") {
+      if (Array.isArray(value)) {
+        structuredCard(body, kind, value);
+      } else if (kind === "公式") {
         katex.render(value, body, {displayMode:true, trust:false, maxSize:10, maxExpand:500});
       } else if (kind === "图片") {
         const image = new Image();

@@ -144,6 +144,10 @@ cleared with `[清屏]`, or reset with `[重置]`. Tags are never spoken.
 
 | Tag | Content |
 | --- | --- |
+| `[对比:缓存\|读取已有结果\|重配\|生成新声音]` | Two title/description pairs (8/16 characters each) |
+| `[列表:编稿\|试听\|导出]` | 2–4 items of up to 16 characters each |
+| `[引用:原文\|署名]` | Verbatim excerpt (48 characters), optional attribution (18) |
+| `[来源:资料名称\|机构或日期]` | Title (32 characters), optional metadata (24) |
 | `[关键词:条件概率]` | Short single-line heading |
 | `[公式:P(A\mid B)=\frac{P(A\cap B)}{P(B)}]` | KaTeX math without dollar signs |
 | `[图片:figures/plot.png]` | PNG, JPEG or WebP, aspect ratio preserved |
@@ -167,3 +171,14 @@ last successful MP4. Audio and timeline files are published separately and can
 describe a newer attempt. Keep enough free space for both the old and new film.
 Audio analysis uses blocks of 256 frames; only the envelope and animation
 instructions scale with duration during timeline assembly.
+
+See [card examples](examples/knowledge.txt). Separate fields with ASCII pipes.
+AI drafting checks each quotation and source field for exact inclusion in the
+input. Check attribution and factual accuracy yourself. Manual cards are
+validated for structure and length only.
+
+Paste a topic or plain prose without card markup. The model can infer comparisons
+and lists. Include verbatim excerpts and bibliographic details in the input if
+needed. No external sources are fetched. Common separator errors are normalized.
+Malformed structured cards and unmatched citations are skipped with a warning
+in the editor. Check spoken claims separately.

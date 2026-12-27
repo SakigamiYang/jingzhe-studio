@@ -162,3 +162,14 @@ class EditorTests(unittest.TestCase):
             next(b for b in page.button if b.label == "采用这句").click().run()
             self.assertFalse(page.exception)
             self.assertEqual(self.draft.read_text(), "甲。[表情:认真]乙。")
+
+    def test_card_form(self):
+        page = self.page
+        page.selectbox[1].select("列表").run()
+        self.assertTrue(page.button[0].disabled)
+        page.text_input(key="card_列表_0").input("第一步")
+        page.text_input(key="card_列表_1").input("第二步").run()
+        self.assertFalse(page.button[0].disabled)
+        page.button[0].click().run()
+        self.assertEqual(self.draft.read_text(), "[列表:第一步|第二步]甲。甲。")
+        self.assertFalse(page.exception)

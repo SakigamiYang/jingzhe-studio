@@ -14,7 +14,7 @@ import writer
 from authoring import review, spoken
 from cards import prepare
 from intro import ROOT, RATE, FPS, render, speech, staged, timeline
-from script import ACTIONS, EMOTIONS, parse
+from script import CARD_FIELDS, ACTIONS, EMOTIONS, parse
 from speech_engine import VOICE, load_tts
 
 WORK = ROOT / "output/studio"
@@ -61,7 +61,7 @@ def save_uploads():
 def tag_controls(cue, index):
     left, middle, right = st.columns([1, 1.65, 1], vertical_alignment="bottom")
     kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "公式",
-                                      "图片", "代码", "清屏", "重置"], filter_mode=None)
+                                      *CARD_FIELDS, "图片", "代码", "清屏", "重置"], filter_mode=None)
     with middle:
         if kind in ("表情", "动作"):
             value = st.selectbox("选择"+kind, EMOTIONS if kind == "表情" else ACTIONS, filter_mode=None)
@@ -72,6 +72,19 @@ def tag_controls(cue, index):
             types = IMAGES if kind == "图片" else CODE
             names = sorted(p.name for p in MEDIA.iterdir() if p.suffix[1:].lower() in types)
             value = st.selectbox("本地素材", names, filter_mode=None, placeholder="请先上传素材")
+        elif kind in CARD_FIELDS:
+            required, specs = CARD_FIELDS[kind]
+            parts = []
+            for i, (label, limit) in enumerate(specs):
+                suffix = "（选填）" if i >= required else ""
+                parts.append(st.text_input(label + suffix, max_chars=limit,
+                                           key=f"card_{kind}_{i}").strip())
+            value = "|".join(parts).rstrip("|")
+            if any(c in part for part in parts for c in "[]|"):
+                st.warning("字段中请勿使用方括号或竖线。")
+                value = ""
+            elif not all(parts[:required]) or "||" in value:
+                value = ""
         elif kind in ("清屏", "重置"):
             value = ""
             st.caption("移除当前卡片" if kind == "清屏" else "恢复自动状态并清屏")
@@ -139,19 +152,24 @@ def writer_panel():
         provider = models[index]
         with st.form("writer", enter_to_submit=False, border=False):
             source = st.text_area("原始材料", height=160, key="source_material",
-                                  placeholder="粘贴文章、话题或现成口播稿，然后点击生成。")
+                                  placeholder="例如：为什么人会拖延？用生活中的例子讲清楚。也可以直接粘贴文章或口播稿。")
+            st.caption("自动提炼对比和列表，无需手写标签。需要引用或来源时，把原话和出处一起粘贴进来即可。")
             st.caption("将向所选模型发送原始材料和编稿提示词，可能产生 API 费用。生成成功后直接替换下方口播稿。")
             submitted = st.form_submit_button("生成口播稿", type="primary")
         if submitted:
             try:
                 with st.spinner("正在改写、断句并安排表情和停顿…"):
-                    draft = writer.generate(provider, source, mode, target=target if mode == "改写并加标签" else 0)
+                    notices = []
+                    draft = writer.generate(provider, source, mode, notices=notices,
+                                            target=target if mode == "改写并加标签" else 0)
                     for cue in parse(draft):
                         if cue.card and cue.card.kind in ("图片", "代码"):
                             prepare(cue.card, MEDIA)
             except ValueError as exc:
                 st.error(str(exc))
                 return provider
+            for notice in notices:
+                st.warning(notice)
             state.draft = draft
             state.target = target if mode == "改写并加标签" else 0
             state.pop("pending_index", None)

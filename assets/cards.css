@@ -17,3 +17,23 @@
 .card pre {white-space:pre; margin:0; font:34px/1.32 Menlo,monospace}
 .card .katex-display {margin:0}
 .card .katex {font-size:1.28em}
+
+.card .structured {
+  width:750px; display:grid; gap:14px; font-size:48px;
+  white-space:normal; overflow-wrap:anywhere; text-align:center;
+}
+.structured .compare {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;
+}
+.compare section {padding:20px 14px; background:#ffebc5; border-radius:26px}
+.compare section+section {background:#d9eee8; color:#204d47}
+.compare strong {display:block; margin-bottom:12px}
+.compare span {display:block; font-size:.88em; font-weight:500}
+.structured .item {display:flex; align-items:center; gap:20px; text-align:left}
+.item b {
+  flex:none; width:1.45em; line-height:1.45; border-radius:50%;
+  font-size:.87em; text-align:center; background:#ffda69;
+}
+.structured .quote {border-left:12px solid #eda648; padding:0 24px; text-align:left}
+.structured .source {color:#245d54}
+.structured small {font-size:34px; font-weight:500; color:#76503a}
