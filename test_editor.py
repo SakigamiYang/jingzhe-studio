@@ -35,6 +35,17 @@ class EditorTests(unittest.TestCase):
         self.assertEqual(self.draft.read_text(), "甲。[表情:默认]乙。")
         self.assertFalse(page.exception)
 
+    def test_terms_do_not_freeze_a_split(self):
+        page = self.page
+        source = "甲乙丙丁戊己庚辛壬癸子丑寅卯。"
+        page.text_area[0].input(source).run()
+        page.selectbox[0].select(1).run()
+        page.selectbox[1].select("术语").run()
+        next(w for w in page.text_input if w.label == "本稿术语").input("己庚辛壬").run()
+        next(w for w in page.button if w.label == "插入稿首").click().run()
+        self.assertFalse(page.exception)
+        self.assertEqual(self.draft.read_text(), "[术语:己庚辛壬]\n" + source)
+
     def test_invalid_script(self):
         self.page.text_area[0].input("甲。\n[动作:错]乙。").run()
         self.assertIn("第 2 行", self.page.info[-1].value)

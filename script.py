@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 import charts
-from subtitles import LIMIT, split_clips
+from subtitles import LIMIT, draft_terms, split_clips
 
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
 ACTIONS = "点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵".split()
@@ -67,6 +67,7 @@ def automatic(text):
 
 
 def parse(source):
+    terms = draft_terms(source)
     cues = []
     card = None
     emotion = action = ""
@@ -93,6 +94,10 @@ def parse(source):
                     except ValueError as exc:
                         raise ValueError(f"第 {line} 行：{exc}") from exc
                     card = Card(tag, value, line)
+                elif tag == "术语":
+                    if any(not 2 <= len(term.strip()) <= LIMIT or "[" in term or "]" in term
+                           for term in value.split("|")):
+                        raise ValueError(f"第 {line} 行：每个术语需为 2–{LIMIT} 字，用半角竖线分隔")
                 elif tag == "读音":
                     if (not re.search(r"\w", value) or len(value) > 48
                             or "[" in value or "]" in value):
@@ -136,7 +141,7 @@ def parse(source):
                     move = ""
                 if action or move:
                     last_auto = count
-                for delta, part in split_clips(text):
+                for delta, part in split_clips(text, terms):
                     cues.append(Cue(part, emotion or mood, "" if delta else action or move,
                                     speed, line, card=card, offset=offset+delta,
                                     continuation=bool(delta), reading=reading,

@@ -64,6 +64,22 @@ def edit_sentence(cue, index, tag=None, edit_key=None, reading_key=None):
     state.pending_index = index
 
 
+def insert_terms(cue, value):
+    if any(c in value for c in "[]\r\n"):
+        state.notice = "术语中不能包含方括号或换行。"
+        return
+    header = f"[术语:{value}]\n"
+    updated = header + state.draft
+    try:
+        sentences = [c for c in parse(updated) if c.text]
+    except ValueError as exc:
+        state.notice = str(exc)
+        return
+    state.draft = updated
+    state.pending_index = max(i for i, c in enumerate(sentences)
+                              if c.offset <= cue.offset + len(header))
+
+
 def save_uploads():
     for upload in state.uploads:
         name = upload.name
@@ -104,7 +120,7 @@ def chart_controls(cue, index):
 
 def tag_controls(cue, index):
     left, middle, right = st.columns([1, 1.65, 1], vertical_alignment="bottom")
-    kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "公式",
+    kind = left.selectbox("标签类型", ["表情", "动作", "停顿", "语速", "关键词", "术语", "公式",
                                       *CARD_FIELDS, "图表", "推导", "图片", "代码", "清屏", "重置"], filter_mode=None)
     if kind == "图表":
         chart_controls(cue, index)
@@ -122,6 +138,9 @@ def tag_controls(cue, index):
         elif kind in ("停顿", "语速"):
             bounds = (0., 60., .5) if kind == "停顿" else (.5, 2., 1.)
             value = str(st.number_input("秒" if kind == "停顿" else "倍速", *bounds, step=.1))
+        elif kind == "术语":
+            value = st.text_input("本稿术语", placeholder="数学大一统|朗兰兹互反律").strip()
+            st.caption("每项 2–14 字，全稿生效，不显示也不朗读。")
         elif kind in ("图片", "代码"):
             types = IMAGES if kind == "图片" else CODE
             names = sorted(p.name for p in MEDIA.iterdir() if p.suffix[1:].lower() in types)
@@ -144,6 +163,10 @@ def tag_controls(cue, index):
             st.caption("移除当前卡片" if kind == "清屏" else "恢复自动状态并清屏")
         else:
             value = st.text_input(kind, placeholder=r"6 \div 2 = 3" if kind == "公式" else "关键词").strip()
+    if kind == "术语":
+        right.button("插入稿首", width="stretch", on_click=insert_terms,
+                     args=(cue, value), disabled=not value)
+        return
     tag = f"[{kind}:{value}]" if value else f"[{kind}]"
     right.button("插入句前", width="stretch", on_click=edit_sentence, args=(cue, index, tag),
                  disabled=not value and kind not in ("清屏", "重置"))

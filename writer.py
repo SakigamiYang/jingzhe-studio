@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import requests
 
 from script import Card, parse
+from subtitles import LIMIT
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "llm.local.json"
@@ -57,6 +58,12 @@ def clean_cards(draft: str, source: str, notices: list[str], pages=None) -> str:
         kind, raw = match.groups()
         line = draft.count("\n", 0, match.start()) + 1
         value = raw.strip().replace("｜", "|")
+        if kind == "术语":
+            parts = value.split("|")
+            valid = [item.strip() for item in parts if 2 <= len(item.strip()) <= LIMIT]
+            if len(valid) != len(parts):
+                notices.append(f"第 {line} 行：已忽略长度不合适的术语。")
+            return f"[术语:{'|'.join(valid)}]" if valid else ""
         if pages and kind == "来源":
             for page in pages:
                 if value in (str(page["id"]), f'{page["id"]:02}', page["card"]):
@@ -79,7 +86,7 @@ def clean_cards(draft: str, source: str, notices: list[str], pages=None) -> str:
             return "[清屏]"
         return f"[{kind}:{'|'.join(fields)}]"
 
-    return re.sub(r"\[(对比|列表|引用|来源)[:：]([^\[\]\r\n]*)\]", normalize, draft)
+    return re.sub(r"\[(对比|列表|引用|来源|术语)[:：]([^\[\]\r\n]*)\]", normalize, draft)
 
 
 STYLES = {
@@ -128,7 +135,6 @@ def generate(provider, source, mode, target=0, notices=None, style="自动", *, 
 
 
 def rewrite(provider, sentences, index, instruction):
-    from subtitles import LIMIT
 
     prompt = (
         f"{persona()}\n只改写本句，前后句仅供理解。"

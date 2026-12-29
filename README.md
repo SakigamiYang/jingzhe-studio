@@ -101,8 +101,11 @@ characters. Clear it to restore automatic speech. The equivalent syntax is
 `[读音:惊蛰 Studio]Jingzhe Studio`. Place it last among tags, immediately
 before one caption of at most 14 characters on the same line. It applies once.
 Changing the caption in the single-line editor clears the override. When
-editing the raw script, update both together. Percentages, four-digit years
+editing the raw script, update both together. Percentages, comma-grouped numbers (up to 12 integer digits), four-digit years
 and Jingzhe have automatic spoken forms when no override is given.
+The splitter favors keeping dates, times and quantities together when they fit
+on one screen. Review ambiguous numeric strings and specify 本句配音 for IDs
+or special notation.
 See [pronunciation examples](examples/pronunciation.txt).
 
 AI 改写本句 sends the character profile, the selected line, one neighboring line on each side and
@@ -196,6 +199,20 @@ Long phrases are split before TTS, preferring punctuation. Every continuation
 retains the original expression, speed and card, but does not replay the gesture.
 Each clip has its own measured duration. Use manual line breaks to improve
 phrasing for unusual names or long English terms. The timing file uses seconds.
+
+### Draft-specific terminology
+
+The editor scans the entire current script for keywords, list entries,
+comparison headings, source names and short Chinese quotations before
+splitting. Add `[术语:数学大一统|Lean paranoid]` on a separate line to
+protect additional expressions of 2–14 characters. The same drafting request
+can supply this optional tag. The tag is silent and has no visual effect.
+
+Matching is local, exact and case-sensitive. The in-memory set is discarded
+after parsing. No external tokenizer, dictionary file or extra API call is
+needed. Explicit line breaks, inline tags and the caption length limit
+take precedence. Long-lived cards and long scripts without gestures get
+advisory checks only.
 
 ## Knowledge cards
 
