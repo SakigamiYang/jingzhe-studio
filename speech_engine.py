@@ -6,15 +6,16 @@ from concurrent.futures import ThreadPoolExecutor
 
 import streamlit as st
 
-VOICE = "VoxCPM2 · B 31号"
+VOICE = "Ming 3.0 · B 号"
 ROOT = Path(__file__).resolve().parent
-REFERENCE = ROOT / "assets/voice-31.wav"
-MODEL_DIR = ROOT / "models/VoxCPM2-8bit"
-REFERENCE_ID = sha256(REFERENCE.read_bytes()).hexdigest()
+REFERENCE = ROOT / "assets/ming-b.wav"
+MODEL_DIR = ROOT / "models/Ming-3.0-tts-0.5B-8bit"
+REFERENCE_TEXT = "大家好，我是惊蛰。你有没有发现，AI 回答问题的时候，听起来总是特别自信？哪怕它刚刚编了一篇论文，连作者都是现编的。"
+REFERENCE_ID = sha256(REFERENCE.read_bytes() + REFERENCE_TEXT.encode()).hexdigest()
 
 
 # Streamlit reruns on new threads. MLX streams must stay on the loading thread.
-_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="vox")
+_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ming")
 
 
 @st.cache_resource(show_spinner="正在加载本地配音模型…")
@@ -44,12 +45,12 @@ def _generate(model, text):
 
     audio = BytesIO()
     chunks = []
-    for result in model.generate(text=text, ref_audio=str(REFERENCE), max_tokens=300):
-        if result.sample_rate != 48000:
-            raise ValueError("VoxCPM2 采样率异常")
+    for result in model.generate(text=text, ref_audio=str(REFERENCE), ref_text=REFERENCE_TEXT):
+        if result.sample_rate != 44100:
+            raise ValueError("Ming 3.0 采样率异常")
         chunks.append(np.asarray(result.audio).reshape(-1))
     if not chunks or not any(chunk.size for chunk in chunks):
         raise RuntimeError("模型没有返回音频，请重新试听。")
     # Keep the existing 24 kHz timeline and cache format.
-    sf.write(audio, resample_poly(np.concatenate(chunks), 1, 2), 24000, format="WAV")
+    sf.write(audio, resample_poly(np.concatenate(chunks), 80, 147), 24000, format="WAV")
     return audio.getvalue()

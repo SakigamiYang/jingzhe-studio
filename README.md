@@ -17,12 +17,12 @@ remain subject to their own licenses.
 ## First setup
 
 Install locked dependencies in the project virtual environment and download
-the VoxCPM2 weights into the project.
+the Ming 3.0 TTS weights into the project.
 
 ```sh
 uv sync --locked
 npm ci --ignore-scripts
-.venv/bin/hf download mlx-community/VoxCPM2-8bit --local-dir models/VoxCPM2-8bit
+.venv/bin/hf download mlx-community/Ming-3.0-tts-0.5B-8bit --local-dir models/Ming-3.0-tts-0.5B-8bit
 ```
 
 ## Run
@@ -43,7 +43,7 @@ sentence and full renders are stored under output/studio. Uploads persist after
 removing them from the uploader. Use a new filename to replace an asset.
 Save the full video before rendering another one. Restart Streamlit after
 changing application code (file watching is disabled).
-The default is VoxCPM2 with assets/voice-31.wav as the fixed voice reference. No LM Studio or separate API server is required.
+The default is Ming 3.0 TTS with assets/ming-b.wav as the fixed voice reference. No LM Studio or separate API server is required.
 
 ## Cover and TikTok copy
 
@@ -139,18 +139,6 @@ The current report in `output/studio/research.json` contains queries, source
 metadata, evidence and request counts. Edits mark the report stale. Another
 successful generation replaces or clears it. Remove it under 检查证据与原文.
 
-## VoxCPM2 voice experiment
-
-To audition independent voices with MLX Audio:
-
-```sh
-.venv/bin/hf download mlx-community/VoxCPM2-8bit --local-dir models/VoxCPM2-8bit
-uv run --locked python experiments/vox_sample.py
-```
-
-Existing takes under output/voxcpm are skipped. These are voice design samples,
-not fixed speaker IDs.
-
 ## Verify
 
 ```sh
@@ -191,8 +179,8 @@ Each phrase gets automatic expressions and occasional gestures. Optional tags:
 - [表情:认真] persists until changed. Choices: 默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑.
 - [动作:点头] applies to the next phrase only. Choices: 点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵.
 - [停顿:0.6] inserts 0–60 seconds of silence instead of the usual inter-phrase gap.
-- [语速:1.2] sets playback tempo (0.5–2) until changed.
-- [重置] restores automatic behavior and normal speed.
+- [语速:1.2] sets absolute playback tempo (0.5–2) until changed. The default is 0.9. Use [语速:1] for native speed.
+- [重置] restores automatic behavior and the default 0.9× speed.
 
 Place tags before the affected text. Each screen contains up to one 14-character line.
 Long phrases are split before TTS, preferring punctuation. Every continuation

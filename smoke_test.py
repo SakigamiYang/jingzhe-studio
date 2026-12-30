@@ -23,7 +23,8 @@ if __name__ == "__main__":
         check_page(page)
         assert load.call_count == 1
         (voice, text, speed), wav = page.session_state["preview"]
-        assert voice == "VoxCPM2 · B 31号"
+        assert voice == "Ming 3.0 · B 号"
         samples, rate = sf.read(BytesIO(wav))
+        assert rate == 24000
         assert np.isfinite(samples).all() and np.max(np.abs(samples)) > 0.001
         print(f"{text} {len(samples) / rate:.2f}s at {rate} Hz")

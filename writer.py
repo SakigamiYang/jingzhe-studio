@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from script import Card, parse
+from script import DEFAULT_SPEED, Card, parse
 from subtitles import LIMIT
 
 ROOT = Path(__file__).resolve().parent
@@ -115,7 +115,7 @@ def generate(provider, source, mode, target=0, notices=None, style="自动", *, 
     if mode == "改写并加标签":
         prompt += f"\n{persona()}\n本次编稿风格为{style}。{STYLES[style]}"
     if target and mode == "改写并加标签":
-        prompt += f"目标约 {target} 秒，正文约 {round(target * 3.7)} 个中文音节，标签不计。优先保留核心事实与限定条件，不用加速凑时长。"
+        prompt += f"目标约 {target} 秒，正文约 {round(target * 3.7 * DEFAULT_SPEED)} 个中文音节，标签不计。优先保留核心事实与限定条件，不用加速凑时长。"
     material = source
     if pages:
         prompt += """

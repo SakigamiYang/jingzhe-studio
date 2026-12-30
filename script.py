@@ -5,6 +5,7 @@ import re
 import charts
 from subtitles import LIMIT, draft_terms, split_clips
 
+DEFAULT_SPEED = 0.9
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
 ACTIONS = "点头 摇头 歪头 挥手 摊手 指向上方 看向上方 抖耳朵".split()
 
@@ -71,7 +72,7 @@ def parse(source):
     cues = []
     card = None
     emotion = action = ""
-    speed = 1.0
+    speed = DEFAULT_SPEED
     last_auto = -2
     count = 0
     cursor = 0
@@ -116,7 +117,7 @@ def parse(source):
                 elif token == "[重置]":
                     card = None
                     emotion = action = ""
-                    speed = 1.0
+                    speed = DEFAULT_SPEED
                 elif tag == "表情" and value in EMOTIONS:
                     emotion = value
                 elif tag == "动作" and value in ACTIONS and not action:

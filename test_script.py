@@ -12,6 +12,10 @@ from script import parse
 
 
 class ScriptTests(unittest.TestCase):
+    def test_default_and_absolute_speed(self):
+        cues = parse("甲。[语速:1]乙。\n丙。[语速:0.8]丁。[重置]戊。")
+        self.assertEqual([cue.speed for cue in cues], [.9, 1, 1, .8, .9])
+
     def test_rules(self):
         cues = parse("大家好！为什么呢？[表情：认真][动作:摇头]真的？没错。[重置]再见！")
         self.assertEqual([c.action for c in cues], ["挥手", "", "摇头", "", "挥手"])

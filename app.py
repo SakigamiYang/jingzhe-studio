@@ -18,7 +18,7 @@ import writer
 from authoring import review, spoken
 from cards import prepare
 from intro import ROOT, RATE, FPS, render, speech, staged, studio_svg, timeline
-from script import CARD_FIELDS, ACTIONS, EMOTIONS, parse
+from script import CARD_FIELDS, ACTIONS, DEFAULT_SPEED, EMOTIONS, parse
 from speech_engine import VOICE, load_tts
 from syntax_help import syntax_help
 
@@ -136,7 +136,7 @@ def tag_controls(cue, index):
         if kind in ("表情", "动作"):
             value = st.selectbox("选择"+kind, EMOTIONS if kind == "表情" else ACTIONS, filter_mode=None)
         elif kind in ("停顿", "语速"):
-            bounds = (0., 60., .5) if kind == "停顿" else (.5, 2., 1.)
+            bounds = (0., 60., .5) if kind == "停顿" else (.5, 2., DEFAULT_SPEED)
             value = str(st.number_input("秒" if kind == "停顿" else "倍速", *bounds, step=.1))
         elif kind == "术语":
             value = st.text_input("本稿术语", placeholder="数学大一统|朗兰兹互反律").strip()
@@ -424,7 +424,7 @@ def main():
             except (OSError, ValueError):
                 st.warning("无法读取核查记录，仍可编辑口播稿。")
     st.title("惊蛰工作室")
-    st.caption(f"{VOICE}  ·  中文口播　 /　9:16 竖屏　 /　草稿自动保存到本机")
+    st.caption(f"{VOICE}  ·  默认 {DEFAULT_SPEED} 倍速  ·  中文口播　 /　9:16 竖屏　 /　草稿自动保存到本机")
     load_tts()
     editor, viewer = st.columns([1.7, 1], gap="large")
     with viewer:
@@ -461,7 +461,7 @@ def main():
             return
         sentences = [c for c in cues if c.text]
         seconds, warnings = review(cues, state.get("target", 0))
-        st.caption(f"约 {seconds:.1f} 秒 · 按每秒 4 字估算，含停顿，以成片为准")
+        st.caption(f"约 {seconds:.1f} 秒 · 按原速每秒 4 字估算，含语速调整和停顿，以成片为准")
         if warnings:
             with st.expander(f"稿件检查 · {len(warnings)} 条提示（不核验事实）"):
                 for warning in warnings:
