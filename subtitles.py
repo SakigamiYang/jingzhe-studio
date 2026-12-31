@@ -3,6 +3,25 @@
 import re
 
 LIMIT = 14
+WIDTH = LIMIT * 55
+# Rounded-up Chrome canvas advances, 700 55px PingFang SC (assets/intro.js).
+_ASCII = (
+    19, 19, 27, 35, 34, 56, 42, 16, 20, 20, 29, 35, 16, 34, 16, 29,
+    35, 24, 34, 35, 35, 35, 35, 32, 35, 35, 16, 16, 35, 35, 35, 32,
+    49, 39, 39, 42, 41, 37, 33, 43, 42, 16, 31, 40, 34, 51, 42, 44,
+    37, 44, 40, 37, 36, 42, 38, 53, 38, 39, 36, 20, 29, 20, 31, 28,
+    19, 33, 34, 32, 34, 32, 22, 35, 33, 16, 17, 32, 16, 50, 33, 34,
+    34, 34, 22, 30, 21, 33, 29, 44, 31, 30, 29, 20, 13, 20, 31,
+)
+
+
+def advance(char: str) -> int:
+    return _ASCII[ord(char)-32] if " " <= char <= "~" else 55
+
+
+def fits(text: str) -> bool:
+    return sum(map(advance, text)) <= WIDTH
+
 
 # Keep quantities intact when they fit on a single screen.
 QUANTITY = re.compile(
@@ -47,7 +66,7 @@ def protected_cuts(text: str, terms: set[str]) -> set[int]:
     cuts = set()
     for pattern in (QUANTITY, IDENTIFIER):
         for match in pattern.finditer(text):
-            if len(match[0]) <= LIMIT:
+            if fits(match[0]):
                 cuts.update(range(match.start()+1, match.end()))
     if terms:
         for i in range(len(text)):
@@ -85,7 +104,7 @@ def penalty(text, pos):
 
 def split_clips(text, terms=None):
     """Yield source offsets, preserving whitespace for editor replacements."""
-    if len(text) <= LIMIT:
+    if fits(text):
         yield 0, text
         return
     # Score the whole sentence so a good early break cannot strand a tiny tail.
@@ -95,9 +114,15 @@ def split_clips(text, terms=None):
     costs = [float("inf")] * size + [0]
     cuts = [0] * size
     for start in range(size - 1, -1, -1):
-        for end in range(start + 1, min(size, start + LIMIT) + 1):
-            length = end - start
+        width = 0
+        for end in range(start + 1, size + 1):
+            width += advance(text[end-1])
+            if width > WIDTH:
+                break
+            length = width / 55
             boundary = penalty(text, end) if end < size else 0
+            if end < size and text[start:end].rstrip().endswith(("和", "与", "或")):
+                boundary += 16
             if last_word <= end < size and last_word > 0:
                 boundary += 2000
             if end in protected:

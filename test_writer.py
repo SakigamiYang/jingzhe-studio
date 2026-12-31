@@ -25,6 +25,7 @@ class WriterTests(unittest.TestCase):
         self.assertIn("不写千位分隔逗号", prompt)
         self.assertIn("不得取整", prompt)
         self.assertIn("列表每项一句", prompt)
+        self.assertIn("英文和数字按字宽计算", prompt)
         self.assertIn("[语速:0.9] 恢复默认", prompt)
         self.assertIn("不添加动画标签", prompt)
         for name in (*ACTIONS, *EMOTIONS):

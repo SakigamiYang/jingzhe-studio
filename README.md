@@ -23,12 +23,20 @@ the Ming 3.0 TTS weights into the project.
 uv sync --locked
 npm ci --ignore-scripts
 .venv/bin/hf download mlx-community/Ming-3.0-tts-0.5B-8bit --local-dir models/Ming-3.0-tts-0.5B-8bit
+.venv/bin/hf download inclusionAI/Ming-3.0-tts-0.5B campplus.onnx --local-dir models
 ```
 
 ## Run
 
+Open Jingzhe Studio from Applications or Spotlight on the configured Mac.
+The launcher uses the virtual environment in `~/playground/jingzhe-studio`.
+Click its Dock icon to reopen the browser. Quit the launcher with ⌘Q to stop
+the local service. Closing the browser tab leaves it running.
+
+To run directly from a checkout without the macOS launcher:
+
 ```sh
-uv run --locked streamlit run app.py --server.address localhost
+.venv/bin/python -m streamlit run app.py
 ```
 
 Opening the first Streamlit session loads the local model. Subsequent interactions
@@ -99,7 +107,7 @@ and style. No automatic learning or extra API request is involved.
 Select a sentence and fill in 本句配音 with the complete spoken line, up to 48
 characters. Clear it to restore automatic speech. The equivalent syntax is
 `[读音:惊蛰 Studio]Jingzhe Studio`. Place it last among tags, immediately
-before one caption of at most 14 characters on the same line. It applies once.
+before one caption of at most 14 full-width glyphs in width on the same line. It applies once.
 Changing the caption in the single-line editor clears the override. When
 editing the raw script, update both together. Percentages, comma-grouped numbers (up to 12 integer digits), four-digit years
 and Jingzhe have automatic spoken forms when no override is given.
@@ -138,6 +146,17 @@ all retrieved pages used for research, including those without a card.
 The current report in `output/studio/research.json` contains queries, source
 metadata, evidence and request counts. Edits mark the report stale. Another
 successful generation replaces or clears it. Remove it under 检查证据与原文.
+
+## Speaker consistency
+
+Ming uses the B recording, transcript and a 192-dimensional speaker vector.
+The MLX checkpoint contains CAMPPlus tensors without the inference graph.
+The matching upstream ONNX file runs locally on CPU. Existing installations
+should run the dependency sync and CAMPPlus download above once.
+New clips use a separate cache key. A weak cosine match triggers a retry.
+A large pitch change only affects borderline matches. After three rejected
+takes the most similar one is kept with a warning during generation.
+This check estimates voice consistency, not gender or transcription accuracy.
 
 ## Verify
 
@@ -182,7 +201,10 @@ Each phrase gets automatic expressions and occasional gestures. Optional tags:
 - [语速:1.2] sets absolute playback tempo (0.5–2) until changed. The default is 0.9. Use [语速:1] for native speed.
 - [重置] restores automatic behavior and the default 0.9× speed.
 
-Place tags before the affected text. Each screen contains up to one 14-character line.
+Place tags before the affected text. Each screen contains one line up to 770 px wide (14 full-width glyphs).
+ASCII widths use rounded Chrome measurements for the SVG font, so mixed
+English and Chinese can fit more characters. Recalibrate the table in
+subtitles.py if the subtitle font changes.
 Long phrases are split before TTS, preferring punctuation. Every continuation
 retains the original expression, speed and card, but does not replay the gesture.
 Each clip has its own measured duration. Use manual line breaks to improve

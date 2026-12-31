@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 import charts
-from subtitles import LIMIT, draft_terms, split_clips
+from subtitles import LIMIT, draft_terms, fits, split_clips
 
 DEFAULT_SPEED = 0.9
 EMOTIONS = "默认 微笑 开心 认真 疑惑 惊讶 思考 无语 无奈 生气 得意 坏笑".split()
@@ -135,8 +135,8 @@ def parse(source):
                 text = sentence.strip()
                 if not text:
                     continue
-                if reading and len(text) > LIMIT:
-                    raise ValueError(f"第 {line} 行：自定义读音只用于一屏，请把字幕分到 {LIMIT} 字以内")
+                if reading and not fits(text):
+                    raise ValueError(f"第 {line} 行：自定义读音只用于一屏，请把字幕分到 {LIMIT} 个汉字的宽度以内")
                 mood, move = automatic(text)
                 if count-last_auto < 2 or emotion:
                     move = ""

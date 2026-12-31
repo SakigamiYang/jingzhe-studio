@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from authoring import review, spoken
 from script import parse
+from subtitles import fits
 import writer
 
 
@@ -65,7 +66,7 @@ class AuthoringTests(unittest.TestCase):
                 cues = parse(phrase)
                 self.assertTrue(any(target in c.text for c in cues))
                 self.assertEqual("".join(c.text for c in cues), phrase)
-                self.assertTrue(all(len(c.text) <= 14 for c in cues))
+                self.assertTrue(all(fits(c.text) for c in cues))
                 for cue in cues:
                     self.assertTrue(phrase.startswith(cue.text, cue.offset))
 

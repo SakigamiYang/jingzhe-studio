@@ -57,7 +57,7 @@ def read_clip(path):
 def speech(cue, cache=CACHE):
     cache.mkdir(parents=True, exist_ok=True)
     words = cue.reading or spoken(cue.text)
-    key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "reference-v1", words, cue.speed]
+    key = [MODEL_DIR.name, VOICE, REFERENCE_ID, "campplus-v1", words, cue.speed]
     if cue.take:
         key.append(cue.take)
     path = cache / (sha256(json.dumps(key).encode()).hexdigest() + ".wav")
