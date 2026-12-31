@@ -30,8 +30,9 @@ npm ci --ignore-scripts
 
 Open Jingzhe Studio from Applications or Spotlight on the configured Mac.
 The launcher uses the virtual environment in `~/playground/jingzhe-studio`.
-Click its Dock icon to reopen the browser. Quit the launcher with ⌘Q to stop
-the local service. Closing the browser tab leaves it running.
+The editor runs in a native WKWebView window. Close it with the red button,
+⌘W or ⌘Q to stop the local service. Minimize to keep working in the background.
+See [macOS build instructions](macos/README.md) to rebuild the app.
 
 To run directly from a checkout without the macOS launcher:
 
