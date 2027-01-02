@@ -57,14 +57,15 @@ The default is Ming 3.0 TTS with assets/ming-b.wav as the fixed voice reference.
 ## Cover and TikTok copy
 
 Under the preview, edit the suggested title (up to 24 characters). The cover
-follows the current theme. Choose 封面比例 for 3:4 (1440 × 1920), 4:3
-(1920 × 1440) or 9:16 (1080 × 1920). Wider covers extend the room around
+follows the current theme. Choose 封面比例 for 3:4 (1440 × 1920) or 4:3
+(1920 × 1440). Both covers extend the room around
 the centered character. 下载封面 PNG renders the selected image locally in
 Chrome. MP4 output stays at 1080 × 1920. No model or image service is needed
 for the cover.
 
-AI 生成发布文案 sends caption text and character guidance to the selected drafting provider in
-one request. It replaces the title, description and hashtags on success.
+AI 生成发布文案 sends caption text, keyword card text and character guidance to the selected drafting provider in
+one request. Hashtags prioritize the main topic, named entities and takeaway.
+It replaces the title, description and hashtags on success.
 You can also fill them in manually. Copy the combined text from the code
 block before changing the script or closing the session. Changes to speech
 text or keywords reset the publishing fields. Publishing is manual.

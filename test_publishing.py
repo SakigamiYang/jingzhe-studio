@@ -13,7 +13,7 @@ class PublishingTests(unittest.TestCase):
         self.assertEqual(publishing.title_lines("为什么读完就忘？"), ["为什么", "读完就忘？"])
         for theme in ("day", "night"):
             root = ElementTree.fromstring(publishing.cover_svg("<script>&", theme))
-            self.assertEqual(root.attrib["width"], "1080")
+            self.assertEqual(root.attrib["width"], "1440")
             self.assertEqual(root.attrib["height"], "1920")
             self.assertFalse(root.findall(".//{*}script"))
         with self.assertRaises(ValueError):
@@ -50,6 +50,17 @@ class PublishingTests(unittest.TestCase):
         data = post.call_args.kwargs["json"]
         self.assertEqual(data["messages"][1]["content"], "甲。\n乙。")
         self.assertEqual(data["thinking"], {"type": "disabled"})
+
+    @patch("writer.request_text")
+    def test_topic_hints(self, request):
+        cues = parse("[关键词:数学大一统]OpenAI 发布了论文。这个方向值得关注。[清屏]也许这是科技革命的开端。")
+        request.return_value = '{"title":"新进展","description":"数学研究","hashtags":["数学大一统","OpenAI","AI","科技革命","人工智能"]}'
+        tags = publishing.generate_post(None, cues)[2]
+        self.assertEqual(tags, "#数学大一统 #OpenAI #AI #科技革命 #人工智能")
+        _, source, prompt = request.call_args.args
+        self.assertEqual(source.count("数学大一统"), 1)
+        self.assertIn("科技革命的开端", source)
+        self.assertIn("前两个话题优先", prompt)
 
     @patch("writer.request_text")
     def test_bad_payload(self, request):

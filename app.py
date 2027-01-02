@@ -384,7 +384,7 @@ def publishing_panel(provider, cues, theme):
     st.divider()
     st.markdown("**封面与发布文案**")
     if provider:
-        st.caption(f"发送口播正文和人设提示词至 {provider.name}，可能产生 API 费用。成功后替换下方标题、简介和话题。")
+        st.caption(f"发送口播正文、关键词卡片和人设提示词至 {provider.name}，可能产生 API 费用。成功后替换下方标题、简介和话题。")
         if st.button("AI 生成发布文案", width="stretch"):
             try:
                 with st.spinner("正在生成标题、简介和话题…"):

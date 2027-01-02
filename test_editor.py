@@ -264,6 +264,7 @@ class EditorTests(unittest.TestCase):
             next(b for b in page.button if b.label == "AI 生成发布文案").click().run()
             self.assertEqual(page.text_input(key="post_title").value, "新标题")
             page.text_input(key="post_body").input("手动编辑").run()
+            self.assertEqual(page.radio(key="cover_aspect").options, ["3:4", "4:3"])
             page.radio(key="cover_aspect").set_value("4:3").run()
             self.assertTrue(any("1920 × 1440" in b.label for b in page.get("download_button")))
             self.assertEqual(page.text_input(key="post_title").value, "新标题")
